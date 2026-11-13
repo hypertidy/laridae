@@ -40,7 +40,7 @@ precision. Font fallback is respected (each glyph is read from the font
 file textshaping chose for it).
 }
 \examples{
-\dontshow{if (requireNamespace("textshaping", quietly = TRUE) && requireNamespace("systemfonts", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+\dontshow{if (requireNamespace("textshaping", quietly = TRUE) && requireNamespace("systemfonts", quietly = TRUE) && nrow(systemfonts::system_fonts()) > 0) withAutoprint(\{ # examplesIf}
 o <- lari_text_outline("B")
 table(o$ring)
 \dontshow{\}) # examplesIf}

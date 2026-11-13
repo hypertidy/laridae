@@ -1,9 +1,14 @@
-// Lari_mesher_2: CGAL's Delaunay_mesher_2 (CGAL 6.1, Mesh_2 package,
-// author Laurent Rineau, INRIA Sophia-Antipolis, GPL-3.0-or-later) with the
+// Lari_mesher_2: CGAL's Delaunay_mesher_2 (CGAL 6.1, Mesh_2 package) with the
 // edge conformity test as a template parameter, so laridae can stop
 // encroachment splits below its edge-length floor. Only the class name and
 // the Edges_level typedef differ from the original; the free functions are
 // dropped.
+//
+// Copyright (c) 2004-2006  INRIA Sophia-Antipolis (France).
+// All rights reserved.
+//
+// Adapted from CGAL (www.cgal.org), Mesh_2/include/CGAL/Delaunay_mesher_2.h.
+// Author(s) of the original: Laurent RINEAU
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 

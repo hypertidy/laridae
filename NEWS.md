@@ -1,4 +1,4 @@
-# laridae (development version)
+# laridae 0.1.0
 
 * `lari_tables()` and `lari_triangulate()` return `edge_sources` (mesh spec
   v0.2), and `lari_edge_sources()` returns it alone: one row per constraint
@@ -12,8 +12,6 @@
   rings (via 'textshaping' and 'systemfonts', both in Suggests) and
   `lari_glyphs()` meshes rings from any source, including the output of
   the 'string2path' package. New article "Meshed text".
-
-# laridae 0.1.0
 
 * Rebuilt from scratch on CGAL 6 (`Constrained_triangulation_plus_2` with
   exact predicates and `Delaunay_mesher_2`) behind a persistent cpp11 handle:
