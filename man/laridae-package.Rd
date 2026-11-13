@@ -26,12 +26,14 @@ Useful links:
 Authors:
 \itemize{
   \item Michael D. Sumner \email{mdsumner@gmail.com} [copyright holder]
+  \item Mark Padgham (Author of the original 2017 laridae code)
 }
 
 Other contributors:
 \itemize{
-  \item Mark Padgham [contributor]
-  \item The CGAL Project [copyright holder]
+  \item INRIA Sophia-Antipolis (Copyright holder of the CGAL Mesh_2 code adapted in src/lari_mesher_2.h and the quality criteria in src/laridae.cpp) [copyright holder]
+  \item Laurent Rineau (Author of the CGAL Mesh_2 code adapted in src/lari_mesher_2.h and src/laridae.cpp) [contributor]
+  \item T. Zachary Laine (Author of the Boost.STLInterfaces headers in src/boost-extra) [contributor, copyright holder]
 }
 
 }
