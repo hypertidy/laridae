@@ -3,8 +3,18 @@ Type: Package
 Title: Constrained Triangulation and Meshing with CGAL
 Version: 0.1.0
 Authors@R: c(
-    person("Michael D.", "Sumner", , "mdsumner@gmail.com", c("aut", "cre", "cph")),
-    person("Mark", "Padgham", role = "ctb"), person("The CGAL Project", role = "cph") )
+    person("Michael D.", "Sumner", , "mdsumner@gmail.com", role = c("aut", "cre", "cph")),
+    person("Mark", "Padgham", role = "aut",
+           comment = "Author of the original 2017 laridae code"),
+    person("INRIA Sophia-Antipolis", role = "cph",
+           comment = "Copyright holder of the CGAL Mesh_2 code adapted in src/lari_mesher_2.h and the quality criteria in src/laridae.cpp"),
+    person("Laurent", "Rineau", role = "ctb",
+           comment = "Author of the CGAL Mesh_2 code adapted in src/lari_mesher_2.h and src/laridae.cpp"),
+    person("T. Zachary", "Laine", role = c("ctb", "cph"),
+           comment = "Author of the Boost.STLInterfaces headers in src/boost-extra")
+  )
+Copyright: Copyright holders and licences of copied and adapted code are
+    listed in inst/COPYRIGHTS.
 Description: A persistent constrained Delaunay triangulation handle backed by
     the 'CGAL' (Computational Geometry Algorithms Library) classes
     'Constrained_triangulation_plus_2' and 'Delaunay_mesher_2' (The CGAL

@@ -15,3 +15,4 @@
 ^cran-comments\.md$
 ^\.posit$
 ^vignettes/articles$
+^CRAN-SUBMISSION$
