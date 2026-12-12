@@ -1,7 +1,9 @@
 # laridae
 
 <!-- badges: start -->
+[![CRAN status](https://www.r-pkg.org/badges/version/laridae)](https://CRAN.R-project.org/package=laridae)
 [![R-CMD-check](https://github.com/hypertidy/laridae/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/hypertidy/laridae/actions/workflows/R-CMD-check.yaml)
+[![r-universe](https://hypertidy.r-universe.dev/badges/laridae)](https://hypertidy.r-universe.dev/laridae)
 <!-- badges: end -->
 
 Constrained Delaunay triangulation and meshing for R with
@@ -41,18 +43,33 @@ here and nothing is linked (no GMP: the exact-predicates kernel is enough).
 * [Getting started with laridae](https://hypertidy.github.io/laridae/articles/laridae.html)
   — a tour of the persistent handle, refinement, sizing fields, attribute
   interpolation and the contract tables (also `vignette("laridae")`).
+* [Meshed text](https://hypertidy.github.io/laridae/articles/meshed-text.html)
+  — glyph outlines from installed fonts, meshed as polygons with holes.
 * [Triangulation in context](https://mdsumner.github.io/trianglewins/context/)
   — the bigger picture: where laridae sits alongside cdtr, RTriangle, GEOS
   and earcut, and why the triangles are only part of the story.
 
 ## Installation
 
-The header dependencies (`RcppCGAL`, `BH`, `Rcpp`, `cpp11`) come from CRAN
-automatically; no system CGAL is required.
+Install the released version from CRAN:
 
 ```r
-remotes::install_github("hypertidy/laridae")
+install.packages("laridae")
 ```
+
+or the development version from GitHub or
+[r-universe](https://hypertidy.r-universe.dev/laridae):
+
+```r
+# install.packages("pak")
+pak::pak("hypertidy/laridae")
+
+install.packages("laridae", repos = c("https://hypertidy.r-universe.dev",
+                                      "https://cloud.r-project.org"))
+```
+
+The header dependencies (`RcppCGAL`, `BH`, `Rcpp`, `cpp11`) come from CRAN
+automatically; no system CGAL is required.
 
 ### Building against stock CGAL headers (development only)
 
@@ -107,7 +124,7 @@ lari_triangles(m)   # v0, v1, v2 (rows of the vertices table), depth
 lari_segments(m)    # v0, v1, input segment id, count of covering segments
 ```
 
-`lari_triangulate()` is the one-shot form, returning the three tables like
+`lari_triangulate()` is the one-shot form, returning the tables like
 cdtr's `cdt_triangulate()`. Per-vertex attributes (`PA = cbind(z_ = z)`) ride
 along: crossings and Steiner points get linearly interpolated values.
 
@@ -122,8 +139,11 @@ along: crossings and Steiner points get linearly interpolated values.
 | `lari_remove_segments(m, s0, s1, id)` | remove constraints (and crossings left without one) |
 | `lari_refine(m, min_angle, max_area, size, max_steiner, min_edge_length, seeds, erase)` | Mesh_2 refinement |
 | `lari_step(m, n)` | step-by-step refinement with the last criteria |
-| `lari_vertices`, `lari_triangles`, `lari_segments`, `lari_depth`, `lari_tables` | output tables |
+| `lari_vertices`, `lari_triangles`, `lari_segments`, `lari_edge_sources`, `lari_depth`, `lari_tables` | output tables |
 | `lari_counts(m)` | counts by origin and the unrefined report |
+| `lari_triangulate(x, y, s0, s1, PA, ...)` | one-shot build, optional refine, and tables |
+| `lari_text(text, family, ...)` | shape a string in an installed font and mesh its glyphs |
+| `lari_text_outline(text, ...)`, `lari_glyphs(outline, ...)` | glyph rings, and meshing rings from any source |
 
 ## Benchmarks
 

@@ -1,7 +1,7 @@
 Package: laridae
 Type: Package
 Title: Constrained Triangulation and Meshing with CGAL
-Version: 0.1.0
+Version: 0.1.0.9000
 Authors@R: c(
     person("Michael D.", "Sumner", , "mdsumner@gmail.com", role = c("aut", "cre", "cph")),
     person("Mark", "Padgham", role = "aut",
@@ -50,4 +50,4 @@ VignetteBuilder: knitr
 Roxygen: list(markdown = TRUE)
 URL: https://github.com/hypertidy/laridae, https://hypertidy.github.io/laridae/
 BugReports: https://github.com/hypertidy/laridae/issues
-Config/roxygen2/version: 8.1.0
+Config/roxygen2/version: 8.1.1
