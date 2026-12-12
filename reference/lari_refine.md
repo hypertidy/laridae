@@ -92,5 +92,5 @@ lari_refine(m, max_area = 0.01)
 m2 <- lari_new(x, y, 1:4, c(2, 3, 4, 1))
 lari_refine(m2, size = function(x, y) 0.0005 + 0.02 * (x^2 + y^2))
 nrow(lari_triangles(m2))
-#> [1] 244
+#> [1] 246
 ```

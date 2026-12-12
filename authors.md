@@ -4,14 +4,24 @@
 
 - **Michael D. Sumner**. Author, maintainer, copyright holder.
 
-- **Mark Padgham**. Contributor.
+- **Mark Padgham**. Author.  
+  Author of the original 2017 laridae code
 
-- **The CGAL Project**. Copyright holder.
+- **INRIA Sophia-Antipolis**. Copyright holder.  
+  Copyright holder of the CGAL Mesh_2 code adapted in
+  src/lari_mesher_2.h and the quality criteria in src/laridae.cpp
+
+- **Laurent Rineau**. Contributor.  
+  Author of the CGAL Mesh_2 code adapted in src/lari_mesher_2.h and
+  src/laridae.cpp
+
+- **T. Zachary Laine**. Contributor, copyright holder.  
+  Author of the Boost.STLInterfaces headers in src/boost-extra
 
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/hypertidy/laridae/blob/main/inst/CITATION)
+[`inst/CITATION`](https://github.com/hypertidy/laridae/blob/v0.1.0/inst/CITATION)
 
 Sumner MD, Padgham M (2026). laridae: Constrained Triangulation and
 Meshing with CGAL. R package version 0.1.0.

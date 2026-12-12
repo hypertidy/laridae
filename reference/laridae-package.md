@@ -26,8 +26,16 @@ Authors:
 
 - Michael D. Sumner <mdsumner@gmail.com> \[copyright holder\]
 
+- Mark Padgham (Author of the original 2017 laridae code)
+
 Other contributors:
 
-- Mark Padgham \[contributor\]
+- INRIA Sophia-Antipolis (Copyright holder of the CGAL Mesh_2 code
+  adapted in src/lari_mesher_2.h and the quality criteria in
+  src/laridae.cpp) \[copyright holder\]
 
-- The CGAL Project \[copyright holder\]
+- Laurent Rineau (Author of the CGAL Mesh_2 code adapted in
+  src/lari_mesher_2.h and src/laridae.cpp) \[contributor\]
+
+- T. Zachary Laine (Author of the Boost.STLInterfaces headers in
+  src/boost-extra) \[contributor, copyright holder\]
