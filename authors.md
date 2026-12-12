@@ -21,18 +21,20 @@
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/hypertidy/laridae/blob/v0.1.0/inst/CITATION)
+[`inst/CITATION`](https://github.com/hypertidy/laridae/blob/main/inst/CITATION)
 
 Sumner MD, Padgham M (2026). laridae: Constrained Triangulation and
-Meshing with CGAL. R package version 0.1.0.
-https://github.com/hypertidy/laridae
+Meshing with CGAL. R package version 0.1.0.9000.
+doi:10.32614/CRAN.package.laridae,
+https://CRAN.R-project.org/package=laridae
 
     @Manual{laridae,
       title = {{laridae}: Constrained Triangulation and Meshing with {CGAL}},
       author = {Michael D. Sumner and Mark Padgham},
       year = {2026},
-      note = {R package version 0.1.0},
-      url = {https://github.com/hypertidy/laridae},
+      note = {R package version 0.1.0.9000},
+      doi = {10.32614/CRAN.package.laridae},
+      url = {https://CRAN.R-project.org/package=laridae},
     }
 
 The CGAL Project (2026). *CGAL User and Reference Manual*, 6.2.1

@@ -20,9 +20,9 @@ library(laridae)
 o <- lari_text_outline("ABO")
 head(o)
 #>           x         y glyph ring char
-#> 1 0.2080156 0.5048438     1    1    A
-#> 2 0.4760781 0.5048438     1    1    A
-#> 3 0.3417969 0.8676719     1    1    A
+#> 1 0.2080156 0.5048906     1    1    A
+#> 2 0.4760781 0.5048906     1    1    A
+#> 3 0.3417969 0.8676875     1    1    A
 #> 4 0.3979531 0.9648438     1    2    A
 #> 5 0.6757812 0.2358438     1    2    A
 #> 6 0.5732500 0.2358438     1    2    A
@@ -62,11 +62,11 @@ so each letter can be treated on its own.
 
 r <- lari_text("laridae", max_area = 0.0015, min_angle = 25)
 nrow(r$triangles)
-#> [1] 1729
+#> [1] 1732
 table(r$triangles$char)
 #> 
 #>   a   d   e   i   l   r 
-#> 778 339 339  68  64 141
+#> 778 339 339  68  64 144
 plot_tri(r, col = hcl.colors(7, "Dark 3")[r$triangles$glyph])
 ```
 

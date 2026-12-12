@@ -63,7 +63,7 @@ r <- lari_text("lari", max_area = 0.002, min_angle = 25)
 table(r$triangles$glyph)
 #> 
 #>   1   2   3   4 
-#>  62 384 128  42 
+#>  62 380 128  42 
 tri <- r$triangles
 idx <- rbind(tri$v0, tri$v1, tri$v2, NA)
 plot(r$vertices$x, r$vertices$y, type = "n", asp = 1, axes = FALSE,

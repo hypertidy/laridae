@@ -1,9 +1,34 @@
 # Changelog
 
+## laridae (development version)
+
+- [`lari_tables()`](https://hypertidy.github.io/laridae/reference/lari_tables.md)
+  and
+  [`lari_triangulate()`](https://hypertidy.github.io/laridae/reference/lari_triangulate.md)
+  return `edge_sources` (mesh spec v0.2), and
+  [`lari_edge_sources()`](https://hypertidy.github.io/laridae/reference/lari_tables.md)
+  returns it alone: one row per constraint edge and covering input
+  segment (`edge`, `segment`, `forward`), from CGAL’s constraint
+  contexts, so every coincident or collinear input is listed with its
+  direction. `segments$segment` and `segments$count` are the lowest and
+  the number of these rows.
+
+- Meshed text:
+  [`lari_text()`](https://hypertidy.github.io/laridae/reference/lari_text.md)
+  shapes a string in any installed font and meshes its glyphs as
+  polygons with holes;
+  [`lari_text_outline()`](https://hypertidy.github.io/laridae/reference/lari_text_outline.md)
+  returns the glyph rings (via ‘textshaping’ and ‘systemfonts’, both in
+  Suggests) and
+  [`lari_glyphs()`](https://hypertidy.github.io/laridae/reference/lari_glyphs.md)
+  meshes rings from any source, including the output of the
+  ‘string2path’ package. New article “Meshed text”.
+
 ## laridae 0.1.0
 
 CRAN release: 2026-12-12
 
+- First CRAN release.
 - Rebuilt from scratch on CGAL 6 (`Constrained_triangulation_plus_2`
   with exact predicates and `Delaunay_mesher_2`) behind a persistent
   cpp11 handle:
