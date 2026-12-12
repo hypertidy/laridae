@@ -5,11 +5,13 @@ bibentry(
   author    = c(person("Michael D.", "Sumner"), person("Mark", "Padgham")),
   year      = "2026",
   note      = paste("R package version", meta$Version),
-  url       = "https://github.com/hypertidy/laridae",
+  doi       = "10.32614/CRAN.package.laridae",
+  url       = "https://CRAN.R-project.org/package=laridae",
   textVersion = paste0(
     "Sumner MD, Padgham M (2026). laridae: Constrained Triangulation and ",
     "Meshing with CGAL. R package version ", meta$Version, ". ",
-    "https://github.com/hypertidy/laridae")
+    "doi:10.32614/CRAN.package.laridae, ",
+    "https://CRAN.R-project.org/package=laridae")
 )
 
 bibentry(

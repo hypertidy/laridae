@@ -1,4 +1,30 @@
-src/boost-extra/boost/stl_interfaces/{config,fwd,iterator_interface}.hpp
-are copied unchanged from Boost.STLInterfaces (Boost 1.90.0),
-Copyright (C) 2019-2020 T. Zachary Laine, distributed under the
-Boost Software License, Version 1.0 (src/boost-extra/LICENSE_1_0.txt).
+laridae is licensed GPL (>= 3). It contains the following copied or adapted
+third-party code; the original copyright and licence statements are kept in
+the files themselves.
+
+1. src/lari_mesher_2.h
+   Modified copy of CGAL's Delaunay_mesher_2.h (CGAL 6.1, Mesh_2 package):
+   the class is renamed and the edge conformity test is a template parameter.
+   Copyright (c) 2004-2006 INRIA Sophia-Antipolis (France). All rights
+   reserved. Author: Laurent Rineau.
+   Licence: GPL-3.0-or-later (CGAL's Mesh_2 is also offered under a
+   commercial licence; laridae uses the GPL option).
+   Source: https://github.com/CGAL/cgal (Mesh_2/include/CGAL/Delaunay_mesher_2.h)
+
+2. src/laridae.cpp (the Lari_criteria::Quality struct and the shape of
+   Lari_criteria::Is_bad)
+   Adapted from CGAL's Delaunay_mesh_size_criteria_2.h (CGAL 6.1, Mesh_2).
+   Copyright (c) 2003-2004 INRIA Sophia-Antipolis (France). All rights
+   reserved. Author: Laurent Rineau.
+   Licence: GPL-3.0-or-later (as above).
+   The rest of laridae.cpp is original to laridae.
+
+3. src/boost-extra/boost/stl_interfaces/{config,fwd,iterator_interface}.hpp
+   Copied unchanged from Boost.STLInterfaces (Boost 1.90.0).
+   Copyright (C) 2019-2020 T. Zachary Laine.
+   Licence: Boost Software License, Version 1.0
+   (src/boost-extra/LICENSE_1_0.txt), which is compatible with the GPL.
+
+Not included in the package: the CGAL, Boost (BH), Rcpp and cpp11 headers
+used to build laridae are supplied at build time by the RcppCGAL, BH, Rcpp
+and cpp11 packages.

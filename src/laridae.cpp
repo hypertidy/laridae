@@ -160,6 +160,12 @@ struct Lari_criteria {
   const CDTP* tr = nullptr; // for the blocked-by-floor walk
   std::shared_ptr<Sizing> sizing = std::make_shared<Sizing>();
 
+  // Quality and the shape of Is_bad below follow CGAL's
+  // Delaunay_mesh_size_criteria_2.h (Mesh_2, CGAL 6.1), Copyright (c) 2003-2004
+  // INRIA Sophia-Antipolis (France), author Laurent RINEAU,
+  // GPL-3.0-or-later; here the size term is area over a local bound from the
+  // sizing field, and Is_bad adds the edge-length floor. See inst/COPYRIGHTS.
+  //
   // first: squared minimum sine; second: area / local bound (> 1 is too big)
   struct Quality : public std::pair<double, double> {
     typedef std::pair<double, double> Base;

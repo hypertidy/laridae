@@ -1,6 +1,12 @@
 ## laridae 0.1.0
 
-First CRAN submission.
+First CRAN submission (resubmission after copyright/authorship feedback).
+
+## Resubmission
+
+CRAN asked that all authors, contributors and copyright holders of copied or
+derived code be listed in Authors@R. This was an omission on my part and is
+now fixed. 
 
 ## R CMD check results
 
@@ -12,8 +18,9 @@ First CRAN submission.
 
 ## Comments
 
-* 'CGAL' headers are provided by 'RcppCGAL' via LinkingTo; none are
-  bundled. The package is GPL-3, matching 'CGAL'.
+* The 'CGAL' headers themselves are provided by 'RcppCGAL' via LinkingTo and
+  are not bundled; the only bundled third-party code is the derived and
+  copied files listed above. The package is GPL (>= 3), matching 'CGAL'.
 
 * The installed size is driven by 'CGAL''s header-only, heavily templated
   geometry code (constrained triangulation and the Mesh_2 refiner) compiled
