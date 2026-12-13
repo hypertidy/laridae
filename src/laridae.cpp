@@ -263,8 +263,10 @@ struct Lari_conform {
            (tr.is_infinite(mvi) || (*this)(tr, va, vb, mvi->point()));
   }
   bool operator()(const Tr& tr, const Vertex_handle& va, const Vertex_handle& vb) const {
-    Face_handle fh; int i;
-    tr.is_edge(va, vb, fh, i);
+    // CGAL calls this only for an edge; if va-vb is not one (a corrupted
+    // triangulation), say it conforms rather than read an unset face handle.
+    Face_handle fh; int i = 0;
+    if (!tr.is_edge(va, vb, fh, i)) return true;
     return (*this)(tr, fh, i);
   }
   bool operator()(const Tr& tr, const Face_handle& fh, const int i, const Point& p) const {

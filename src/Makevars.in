@@ -1,2 +1,6 @@
+# CGAL_ALWAYS_ROUND_TO_NEAREST: CGAL's interval filters widen each bound with
+# nextafter() instead of switching the FPU to round-upward. Predicates stay
+# exact, and they also stay exact where the rounding mode is not honoured,
+# as under valgrind (CRAN memtests).
 CXX_STD = CXX17
-PKG_CPPFLAGS = @CGAL_CPPFLAGS@ @BOOST_CPPFLAGS@ -Iboost-extra -DBOOST_NO_AUTO_PTR -DCGAL_HEADER_ONLY -DCGAL_DISABLE_GMP=1 -DNDEBUG -DCGAL_NDEBUG
+PKG_CPPFLAGS = @CGAL_CPPFLAGS@ @BOOST_CPPFLAGS@ -Iboost-extra -DBOOST_NO_AUTO_PTR -DCGAL_HEADER_ONLY -DCGAL_ALWAYS_ROUND_TO_NEAREST -DCGAL_DISABLE_GMP=1 -DNDEBUG -DCGAL_NDEBUG

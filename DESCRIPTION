@@ -1,7 +1,7 @@
 Package: laridae
 Type: Package
 Title: Constrained Triangulation and Meshing with CGAL
-Version: 0.1.0
+Version: 0.1.1
 Authors@R: c(
     person("Michael D.", "Sumner", , "mdsumner@gmail.com", role = c("aut", "cre", "cph")),
     person("Mark", "Padgham", role = "aut",

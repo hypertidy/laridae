@@ -1,28 +1,15 @@
-## laridae 0.1.0
+## laridae 0.1.1
 
-First CRAN submission (resubmission after copyright/authorship feedback).
-
-## Resubmission
-
-CRAN asked that all authors, contributors and copyright holders of copied or
-derived code be listed in Authors@R. This was an omission on my part and is
-now fixed. 
+Patch release fixing the valgrind error reported on the CRAN check results
+for 0.1.0 (invalid read in the test "a sharp corner on the hull does not
+cascade"). Valgrind ignores the FPU rounding mode that CGAL's filtered exact
+predicates rely on; laridae now builds with `CGAL_ALWAYS_ROUND_TO_NEAREST`
+and the edge conformity test no longer reads an unset face handle. All tests
+and examples now run under valgrind with 0 errors. There are no other changes.
 
 ## R CMD check results
 
-0 errors | 0 warnings | 2 notes
+0 errors | 0 warnings | 1 note
 
-* This is a new submission.
-* On some platforms the installed size is reported as a NOTE (about 25 Mb,
-  almost all in 'libs'); see Comments.
-
-## Comments
-
-* The 'CGAL' headers themselves are provided by 'RcppCGAL' via LinkingTo and
-  are not bundled; the only bundled third-party code is the derived and
-  copied files listed above. The package is GPL (>= 3), matching 'CGAL'.
-
-* The installed size is driven by 'CGAL''s header-only, heavily templated
-  geometry code (constrained triangulation and the Mesh_2 refiner) compiled
-  into the shared object. It is inherent to the 'CGAL' dependency and cannot
-  be reduced without removing functionality.
+* Installed size: almost all of it is debug symbols in 'libs' from R's
+  default compile flags, and 'CGAL''s header-only templated code.
