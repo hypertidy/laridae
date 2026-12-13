@@ -1,5 +1,14 @@
 # laridae (development version)
 
+* Fixed a crash in refinement seen under valgrind on CRAN (test "a sharp
+  corner on the hull does not cascade"). Valgrind ignores the FPU rounding
+  mode that CGAL's filtered exact predicates rely on, so those predicates
+  were not exact there, the triangulation became invalid and the mesher read
+  through an unset face handle. laridae now builds CGAL with
+  `CGAL_ALWAYS_ROUND_TO_NEAREST`, which keeps the predicates exact without
+  changing the rounding mode, and the edge conformity test no longer reads a
+  face handle that `is_edge()` did not set.
+
 * `lari_tables()` and `lari_triangulate()` return `edge_sources` (mesh spec
   v0.2), and `lari_edge_sources()` returns it alone: one row per constraint
   edge and covering input segment (`edge`, `segment`, `forward`), from CGAL's
