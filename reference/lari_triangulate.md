@@ -103,7 +103,7 @@ str(r)
 #>   ..$ forward: logi [1:16] TRUE TRUE TRUE TRUE TRUE TRUE ...
 #>  $ report         :'data.frame': 1 obs. of  13 variables:
 #>   ..$ backend        : chr "laridae"
-#>   ..$ package        : chr "0.1.0.9000"
+#>   ..$ package        : chr "0.1.1.9000"
 #>   ..$ cgal           : chr "6.2.1"
 #>   ..$ erase          : chr "outer"
 #>   ..$ refined        : logi TRUE
