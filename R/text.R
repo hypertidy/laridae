@@ -25,7 +25,7 @@
 #'   and their orientation is whatever the font uses.
 #' @seealso [lari_glyphs()], [lari_text()]
 #' @export
-#' @examplesIf requireNamespace("textshaping", quietly = TRUE) && requireNamespace("systemfonts", quietly = TRUE)
+#' @examplesIf requireNamespace("textshaping", quietly = TRUE) && requireNamespace("systemfonts", quietly = TRUE) && nrow(systemfonts::system_fonts()) > 0
 #' o <- lari_text_outline("B")
 #' table(o$ring)
 lari_text_outline <- function(text, em = 1, tolerance = 0.002, ..., res = 1000) {
@@ -168,7 +168,7 @@ lari_glyphs <- function(outline, merge = FALSE, max_area = NULL, min_angle = NUL
 #'   (`max_area`, `min_angle`, `size` for a sizing field, `erase`, `merge`)
 #' @return see [lari_glyphs()]
 #' @export
-#' @examplesIf requireNamespace("textshaping", quietly = TRUE) && requireNamespace("systemfonts", quietly = TRUE)
+#' @examplesIf requireNamespace("textshaping", quietly = TRUE) && requireNamespace("systemfonts", quietly = TRUE) && nrow(systemfonts::system_fonts()) > 0
 #' r <- lari_text("lari", max_area = 0.002, min_angle = 25)
 #' table(r$triangles$glyph)
 #' tri <- r$triangles

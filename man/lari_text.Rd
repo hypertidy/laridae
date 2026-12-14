@@ -39,7 +39,7 @@ of \code{\link[=lari_text_outline]{lari_text_outline()}} followed by \code{\link
 'textshaping' and 'systemfonts' packages.
 }
 \examples{
-\dontshow{if (requireNamespace("textshaping", quietly = TRUE) && requireNamespace("systemfonts", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+\dontshow{if (requireNamespace("textshaping", quietly = TRUE) && requireNamespace("systemfonts", quietly = TRUE) && nrow(systemfonts::system_fonts()) > 0) withAutoprint(\{ # examplesIf}
 r <- lari_text("lari", max_area = 0.002, min_angle = 25)
 table(r$triangles$glyph)
 tri <- r$triangles

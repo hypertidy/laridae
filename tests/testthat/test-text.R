@@ -74,6 +74,7 @@ test_that("bad outlines are refused", {
 test_that("text is shaped, outlined and meshed", {
   skip_if_not_installed("systemfonts", "1.2.0")
   skip_if_not_installed("textshaping")
+  skip_if(nrow(systemfonts::system_fonts()) == 0L, "no system fonts installed")
   o <- lari_text_outline("AB")
   expect_named(o, c("x", "y", "glyph", "ring", "char"))
   expect_equal(unique(o$char), c("A", "B"))
