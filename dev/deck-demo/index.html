@@ -1,0 +1,93 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>laridae meshes in deck.gl</title>
+<style>
+  html, body { margin: 0; height: 100%; font: 13px system-ui, sans-serif; }
+  .row { display: flex; height: 100%; }
+  .pane { position: relative; flex: 1; border-right: 1px solid #ccc; }
+  .pane h3 { position: absolute; z-index: 2; margin: 6px 10px; font-weight: 600; }
+  .pane small { position: absolute; z-index: 2; margin: 28px 10px; color: #555; }
+</style>
+<div class="row">
+  <div class="pane" id="earcut"><h3>earcut</h3><small id="n-earcut"></small></div>
+  <div class="pane" id="cdt"><h3>laridae, no refinement</h3><small id="n-cdt"></small></div>
+  <div class="pane" id="laridae"><h3>laridae, refined</h3><small id="n-laridae"></small></div>
+</div>
+<script src="https://unpkg.com/deck.gl@9.1/dist.min.js"></script>
+<script>
+// A small perceptual-ish ramp, value in [0, 1] -> [r, g, b] in [0, 1]
+const STOPS = [[0.27,0.00,0.33],[0.23,0.32,0.55],[0.13,0.57,0.55],[0.37,0.79,0.38],[0.99,0.91,0.14]];
+function ramp(t) {
+  t = Math.min(1, Math.max(0, t)) * (STOPS.length - 1);
+  const i = Math.min(STOPS.length - 2, Math.floor(t)), f = t - i;
+  return STOPS[i].map((a, k) => a + f * (STOPS[i + 1][k] - a));
+}
+
+// One laridae/earcut mesh -> the object SimpleMeshLayer wants:
+// positions (xyz), per-vertex colours, and a Uint32 index buffer.
+function toMesh(m, vmin, vmax) {
+  const value = m.values.value, n = value.length, colors = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) colors.set(ramp((value[i] - vmin) / (vmax - vmin)), i * 3);
+  return {
+    attributes: {
+      positions: {size: 3, value: new Float32Array(m.positions)},
+      colors: {size: 3, value: colors}
+    },
+    indices: {size: 1, value: new Uint32Array(m.indices)}
+  };
+}
+
+// Triangle edges as line segments, for the overlay
+function edges(m) {
+  const p = m.positions, ix = m.indices, out = [];
+  for (let t = 0; t < ix.length; t += 3)
+    for (let k = 0; k < 3; k++) {
+      const a = ix[t + k], b = ix[t + (k + 1) % 3];
+      if (a < b) out.push({s: [p[a*3], p[a*3+1], 0], t: [p[b*3], p[b*3+1], 0]});
+    }
+  return out;
+}
+
+function pane(id, m, vmin, vmax) {
+  document.getElementById('n-' + id).textContent =
+    `${m.indices.length / 3} triangles, ${m.values.value.length} vertices`;
+  const {SimpleMeshLayer, LineLayer, OrthographicView, COORDINATE_SYSTEM} = deck;
+  return new deck.Deck({
+    parent: document.getElementById(id),
+    views: new OrthographicView({flipY: false}),
+    initialViewState: {target: [0, 0, 0], zoom: -10.1},
+    controller: true,
+    layers: [
+      new SimpleMeshLayer({
+        id: 'mesh', data: [{position: [0, 0, 0]}], mesh: toMesh(m, vmin, vmax),
+        coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+        getPosition: d => d.position, getColor: [255, 255, 255], material: false
+      }),
+      new LineLayer({
+        id: 'edges', data: edges(m), coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+        getSourcePosition: d => d.s, getTargetPosition: d => d.t,
+        getColor: [255, 255, 255, 140], getWidth: 0.6
+      })
+    ]
+  });
+}
+
+fetch('nc.json').then(r => r.json()).then(d => {
+  window.__ready = true;
+  const [vmin, vmax] = d.range;
+  // share one view between the panes so they pan and zoom together
+  const decks = [];
+  let busy = false;
+  const sync = (src) => ({viewState}) => {
+    if (busy) return;
+    busy = true;
+    decks.forEach(k => k !== src && k.setProps({initialViewState: viewState}));
+    busy = false;
+  };
+  for (const id of ['earcut', 'cdt', 'laridae']) {
+    const k = pane(id, d[id], vmin, vmax);
+    k.setProps({onViewStateChange: sync(k)});
+    decks.push(k);
+  }
+});
+</script>
