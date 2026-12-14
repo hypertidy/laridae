@@ -1,5 +1,11 @@
 # laridae (development version)
 
+* New `lari_buffers()` flattens a mesh into the arrays graphics libraries
+  take: interleaved `positions`, 0-based triangle `indices`, per-vertex
+  `values`, and the `center` that was subtracted (single-precision friendly).
+  Two new articles, "From laridae to the GPU" and "Why refine for drawing",
+  show it feeding deck.gl.
+
 * `lari_tables()` and `lari_triangulate()` return `edge_sources` (mesh spec
   v0.2), and `lari_edge_sources()` returns it alone: one row per constraint
   edge and covering input segment (`edge`, `segment`, `forward`), from CGAL's

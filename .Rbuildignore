@@ -16,3 +16,4 @@
 ^\.posit$
 ^vignettes/articles$
 ^CRAN-SUBMISSION$
+^pkgdown$

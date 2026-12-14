@@ -39,6 +39,8 @@ SystemRequirements: C++17
 Suggests:
     bench,
     cdtr,
+    decido,
+    jsonlite,
     knitr,
     rmarkdown,
     sf,
