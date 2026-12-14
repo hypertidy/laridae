@@ -2,6 +2,14 @@
 
 ## laridae (development version)
 
+- New
+  [`lari_buffers()`](https://hypertidy.github.io/laridae/reference/lari_buffers.md)
+  flattens a mesh into the arrays graphics libraries take: interleaved
+  `positions`, 0-based triangle `indices`, per-vertex `values`, and the
+  `center` that was subtracted (single-precision friendly). Two new
+  articles, “From laridae to the GPU” and “Why refine for drawing”, show
+  it feeding deck.gl.
+
 - [`lari_tables()`](https://hypertidy.github.io/laridae/reference/lari_tables.md)
   and
   [`lari_triangulate()`](https://hypertidy.github.io/laridae/reference/lari_triangulate.md)

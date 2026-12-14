@@ -230,6 +230,13 @@ Build and optionally refine in a single call.
 - [`lari_triangulate()`](https://hypertidy.github.io/laridae/reference/lari_triangulate.md)
   : One-shot constrained triangulation
 
+## Rendering
+
+Flat arrays for WebGL and other graphics libraries.
+
+- [`lari_buffers()`](https://hypertidy.github.io/laridae/reference/lari_buffers.md)
+  : Mesh buffers for graphics libraries
+
 ## Text
 
 Glyph outlines from installed fonts, meshed as polygons with holes.
@@ -252,3 +259,10 @@ Glyph outlines from installed fonts, meshed as polygons with holes.
 
 - [Meshed
   text](https://hypertidy.github.io/laridae/articles/meshed-text.md):
+
+### Rendering
+
+- [From laridae to the
+  GPU](https://hypertidy.github.io/laridae/articles/laridae-to-gpu.md):
+- [Why refine for
+  drawing](https://hypertidy.github.io/laridae/articles/refine-for-drawing.md):
