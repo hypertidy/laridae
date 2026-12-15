@@ -1,5 +1,13 @@
 # laridae (development version)
 
+* New `lari_refine_surface()` refines a mesh until it represents a surface (a
+  vectorised function or a regular grid, with `NA` nodata) within a vertical
+  tolerance, measuring the error at sample points with `lari_locate()` and
+  asking for smaller triangles where it is over with per-triangle `size`. It
+  stops at the tolerance, at a `max_triangles` budget, after `max_iter`
+  passes, or when the error stops falling, and returns the history of the
+  passes.
+
 * `lari_refine(size = )` also takes a numeric vector with one bound for each
   triangle of `lari_triangles(m, erase)` (`NA` is unbounded). The bound applies
   to the triangles that replace that triangle as it is refined, so a measure

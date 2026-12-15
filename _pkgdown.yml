@@ -16,6 +16,7 @@ reference:
   contents:
   - lari_refine
   - lari_step
+  - lari_refine_surface
   - default_min_edge_length
 - title: Output and inspection
   desc: >
