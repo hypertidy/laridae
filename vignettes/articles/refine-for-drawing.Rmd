@@ -4,7 +4,7 @@ title: "Why refine for drawing"
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 8, fig.height = 5, dpi = 96)
-has_pkgs <- all(vapply(c("sf", "decido", "cdtr"), requireNamespace, NA, quietly = TRUE))
+has_pkgs <- all(vapply(c("sf", "decido", "cdtr", "ximage"), requireNamespace, NA, quietly = TRUE))
 knitr::opts_chunk$set(eval = has_pkgs)
 ```
 
@@ -87,58 +87,37 @@ no triangle has an angle under 25 degrees or an area over 4e8 square metres
 (a triangle roughly 30 km across).
 
 ```{r edges, fig.height = 2.4}
-plot_edges <- function(m, main) {
-  V <- m$vertices; T <- m$triangles
-  plot(range(V$x), range(V$y), type = "n", asp = 1, axes = FALSE, xlab = "", ylab = "", main = main)
-  i <- rbind(T$v0, T$v1, T$v2, T$v0, NA)
-  lines(V$x[i], V$y[i], lwd = 0.3)
-}
-op <- par(mfrow = c(1, 3), mar = c(0, 0, 1.5, 0))
-plot_edges(meshes$earcut, "earcut")
-plot_edges(meshes$cdt, "Delaunay, no refinement")
-plot_edges(meshes$refined, "refined")
+op <- par(mfrow = c(1, 3), mar = c(0, 0, 1.5, 0), lwd = 0.4)
+ximage::xmesh(meshes$earcut, main = "earcut", asp = 1, axes = FALSE)
+ximage::xmesh(meshes$cdt, main = "Delaunay, no refinement", asp = 1, axes = FALSE)
+ximage::xmesh(meshes$refined, main = "refined", asp = 1, axes = FALSE)
 par(op)
 ```
 
 ## What a GPU draws
 
-To see what the blending does, here is a small software version of it. For
-every pixel, `cdtr::cdt_locate()` finds the triangle that contains it and,
-with `barycentric = TRUE`, the weights of the triangle's three corners
-(laridae's tables go in as two matrices). Blending the corner values with
-those weights is the same linear interpolation a graphics card performs,
-minus the speed.
-
-```{r raster}
-raster_mesh <- function(m, value, xr, yr, nx = 360) {
-  ny <- round(nx * diff(yr) / diff(xr))
-  gx <- seq(xr[1], xr[2], length.out = nx); gy <- seq(yr[1], yr[2], length.out = ny)
-  px <- rep(gx, times = ny); py <- rep(gy, each = nx)
-  Tm <- cbind(m$triangles$v0, m$triangles$v1, m$triangles$v2)
-  loc <- cdtr::cdt_locate(cbind(m$vertices$x, m$vertices$y), Tm, px, py, barycentric = TRUE)
-  hit <- !is.na(loc$triangle)
-  z <- rep(NA_real_, nx * ny)
-  z[hit] <- rowSums(as.matrix(loc[hit, c("b1", "b2", "b3")]) * matrix(value[Tm[loc$triangle[hit], ]], ncol = 3))
-  list(x = gx, y = gy, z = matrix(z, nx, ny))
-}
-
-xr <- range(d$x); yr <- range(d$y)
-shown <- lapply(meshes, function(m) raster_mesh(m, field(m$vertices$x, m$vertices$y), xr, yr))
-## the truth, on the same pixels (using the refined mesh to say where the state is)
-truth <- shown$refined
-truth$z[!is.na(truth$z)] <- field(rep(truth$x, times = length(truth$y)), rep(truth$y, each = length(truth$x)))[!is.na(truth$z)]
-```
+To see what the blending does, `ximage::xmesh()` with `method = "raster"`
+works it out for every pixel of the plot: it finds the triangle that holds the
+pixel (with `cdtr::cdt_locate()`) and blends the triangle's three corner values
+with the barycentric weights of the pixel. That is the same linear
+interpolation a graphics card performs, minus the speed. laridae's tables go
+in as they are, and so do earcut's, because both are vertices and triangles.
+All four panels share one colour scale; for the field itself the mesh is a
+much finer one (a thirtieth of the area), so that its interpolation error is
+below what is visible.
 
 ```{r fields, fig.height = 4.2}
+fine <- lari_glyphs(d, merge = TRUE, erase = "outer", max_area = 1.3e7, min_angle = 25)
 pal <- hcl.colors(64, "viridis")
-brks <- seq(-1.6, 1.6, length.out = 65)
-op <- par(mfrow = c(2, 2), mar = c(0, 0, 1.5, 0))
-for (nm in c("truth", "earcut", "cdt", "refined")) {
-  s <- if (nm == "truth") truth else shown[[nm]]
-  image(s$x, s$y, s$z, col = pal, breaks = brks, asp = 1, axes = FALSE, xlab = "", ylab = "",
-        main = c(truth = "the field itself", earcut = "earcut", cdt = "Delaunay, no refinement",
-                 refined = "refined")[[nm]])
+panel <- function(m, main) {
+  ximage::xmesh(m, value = field(m$vertices$x, m$vertices$y), method = "raster", zlim = c(-1.6, 1.6),
+                col = pal, asp = 1, axes = FALSE, main = main)
 }
+op <- par(mfrow = c(2, 2), mar = c(0, 0, 1.5, 0))
+panel(fine, "the field itself")
+panel(meshes$earcut, "earcut")
+panel(meshes$cdt, "Delaunay, no refinement")
+panel(meshes$refined, "refined")
 par(op)
 ```
 
@@ -299,9 +278,9 @@ field needs nothing finer.
 ```{r adaptive-mesh, fig.height = 2.4}
 m <- ring_handle(d)
 by_error <- refine_to_field(m, 0.05)
-op <- par(mfrow = c(1, 2), mar = c(0, 0, 1.5, 0))
-plot_edges(meshes$refined, sprintf("uniform, 25 degrees (%d)", nrow(meshes$refined$triangles)))
-plot_edges(by_error, sprintf("by error, no angle bound (%d)", nrow(by_error$triangles)))
+op <- par(mfrow = c(1, 2), mar = c(0, 0, 1.5, 0), lwd = 0.4)
+ximage::xmesh(meshes$refined, main = sprintf("uniform, 25 degrees (%d)", nrow(meshes$refined$triangles)), asp = 1, axes = FALSE)
+ximage::xmesh(by_error, main = sprintf("by error, no angle bound (%d)", nrow(by_error$triangles)), asp = 1, axes = FALSE)
 par(op)
 ```
 
@@ -321,7 +300,7 @@ p0 <- c(ctr[1] + 1.2e5, ctr[2] - 3e4)
 sz <- function(x, y) 1e7 + 1.5e-3 * ((x - p0[1])^2 + (y - p0[2])^2)
 r <- lari_glyphs(d, merge = TRUE, erase = "outer", min_angle = 25, size = sz)
 op <- par(mar = c(0, 0, 1.5, 0))
-plot_edges(r, sprintf("a sizing field: fine around one point (%d triangles)", nrow(r$triangles)))
+ximage::xmesh(r, main = sprintf("a sizing field: fine around one point (%d triangles)", nrow(r$triangles)), asp = 1, axes = FALSE)
 points(p0[1], p0[2], col = "red", pch = 3, cex = 1.5)
 par(op)
 ```
