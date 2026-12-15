@@ -5,7 +5,7 @@ title: "Terrain, and sizing fields as level of detail"
 ```{r setup, include = FALSE}
 library(laridae)
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 8, fig.height = 5, dpi = 96)
-has_pkgs <- all(vapply(c("ximage", "terrainmeshr", "sf"), requireNamespace, NA, quietly = TRUE))
+has_pkgs <- all(vapply(c("ximage", "terrainmeshr", "cdtr", "sf"), requireNamespace, NA, quietly = TRUE))
 knitr::opts_chunk$set(eval = has_pkgs)
 ```
 
@@ -86,12 +86,18 @@ than 2 m at any of them needs under nine hundred triangles.
 ## A measuring stick
 
 To compare meshes we need the same ruler for all of them: the vertical
-difference between the mesh surface and the grid, at every grid point. This
-helper interpolates the mesh linearly at each grid point inside each
-triangle (as a graphics card would), and gives the error per triangle. It is
-also what drives the refinement below: for every triangle over the tolerance
-it writes a smaller area into a *sizing grid*, a matrix on the same grid as
-the data, which `lari_refine()` takes as `size`.
+difference between the mesh surface and the grid, at every grid point. For
+that, every grid point is placed in the mesh with `cdtr::cdt_locate()`, which
+takes the vertices and triangles as two matrices (laridae's tables fit as
+they are) and, with `barycentric = TRUE`, returns the triangle that holds
+each point and the three weights of its corners. A value known at the
+vertices is interpolated with those weights, which is the linear
+interpolation a graphics card performs, and the error per triangle is the
+worst of the points it holds.
+
+The same measure drives the refinement below: for every triangle over the
+tolerance it writes a smaller area into a *sizing grid*, a matrix on the same
+grid as the data, which `lari_refine()` takes as `size`.
 
 ```{r ruler}
 ## vertical position of a surface point, bilinear in the grid
@@ -102,39 +108,38 @@ dem <- function(x, y) {
     Z[cbind(i, j + 1)] * (1 - u) * v + Z[cbind(i + 1, j + 1)] * u * v
 }
 
-## error at the grid points inside each triangle; `want` is a sizing grid that asks for
-## smaller triangles (area shrunk by tol / error, with a margin) where the error is over tol
+## error at every grid point inside the mesh, and per triangle; `want` is a sizing grid that
+## asks for smaller triangles (area scaled by tol / error, with a margin) where it is over tol
 grid_error <- function(V, T, z, tol = Inf, margin = 0.8) {
-  err <- numeric(nrow(T)); sq <- 0; tot <- 0
+  P <- cbind(V$x, V$y); Tm <- cbind(T$v0, T$v1, T$v2)
+  nodes <- expand.grid(i = seq_len(nx), j = seq_len(ny))
+  loc <- cdtr::cdt_locate(P, Tm, gx[nodes$i], gy[nodes$j], barycentric = TRUE)
+  hit <- !is.na(loc$triangle)
+  w <- as.matrix(loc[hit, c("b1", "b2", "b3")])
+  e <- abs(rowSums(w * matrix(z[Tm[loc$triangle[hit], ]], ncol = 3)) - Z[cbind(nodes$i[hit], nodes$j[hit])])
+  tri <- loc$triangle[hit]
+  err <- numeric(nrow(T))
+  worst <- tapply(e, tri, max); err[as.integer(names(worst))] <- as.numeric(worst)
+
   want <- matrix(NA_real_, nx, ny)
-  for (t in seq_len(nrow(T))) {
-    a <- T$v0[t]; b <- T$v1[t]; c <- T$v2[t]
-    x0 <- V$x[a]; y0 <- V$y[a]; x1 <- V$x[b]; y1 <- V$y[b]; x2 <- V$x[c]; y2 <- V$y[c]
-    i <- which(gx >= min(x0, x1, x2) & gx <= max(x0, x1, x2))
-    j <- which(gy >= min(y0, y1, y2) & gy <= max(y0, y1, y2))
-    if (!length(i) || !length(j)) next
-    g <- expand.grid(i = i, j = j); px <- gx[g$i]; py <- gy[g$j]
-    den <- (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
-    if (den == 0) next
-    l0 <- ((y1 - y2) * (px - x2) + (x2 - x1) * (py - y2)) / den
-    l1 <- ((y2 - y0) * (px - x2) + (x0 - x2) * (py - y2)) / den
-    l2 <- 1 - l0 - l1
-    inside <- l0 >= -1e-9 & l1 >= -1e-9 & l2 >= -1e-9
-    if (!any(inside)) next
-    k <- cbind(g$i[inside], g$j[inside])
-    e <- abs(l0[inside] * z[a] + l1[inside] * z[b] + l2[inside] * z[c] - Z[k])
-    err[t] <- max(e); sq <- sq + sum(e^2); tot <- tot + length(e)
-    if (err[t] > tol) {
-      ## the sizing grid is read at triangle centroids, so ask there as well as at the grid
-      ## points: a triangle smaller than a cell may hold a point but not the cell its centroid is in
-      area <- abs(den) / 2 * max(0.1, min(0.7, margin * tol / err[t]))
-      ci <- cbind(pmin(nx, pmax(1, round(((x0 + x1 + x2) / 3 - gx[1]) / 10) + 1)),
-                  pmin(ny, pmax(1, round(((y0 + y1 + y2) / 3 - gy[1]) / 10) + 1)))
-      k <- rbind(k, ci)
-      want[k] <- pmin(want[k], area, na.rm = TRUE)
-    }
+  bad <- which(err > tol)
+  if (length(bad)) {
+    area <- abs((V$x[T$v1] - V$x[T$v0]) * (V$y[T$v2] - V$y[T$v0]) -
+                (V$x[T$v2] - V$x[T$v0]) * (V$y[T$v1] - V$y[T$v0])) / 2
+    shrink <- function(t) area[t] * pmax(0.1, pmin(0.7, margin * tol / err[t]))
+    ## the sizing grid is read at triangle centroids, so ask there as well as at the grid
+    ## points: a triangle smaller than a cell may hold a point but not the cell its centroid is in
+    cx <- (V$x[T$v0[bad]] + V$x[T$v1[bad]] + V$x[T$v2[bad]]) / 3
+    cy <- (V$y[T$v0[bad]] + V$y[T$v1[bad]] + V$y[T$v2[bad]]) / 3
+    centroid_cell <- cbind(pmin(nx, pmax(1, round((cx - gx[1]) / 10) + 1)),
+                           pmin(ny, pmax(1, round((cy - gy[1]) / 10) + 1)))
+    in_bad <- which(hit)[err[tri] > tol]
+    cells <- rbind(cbind(nodes$i[in_bad], nodes$j[in_bad]), centroid_cell)
+    areas <- c(shrink(loc$triangle[in_bad]), shrink(bad))
+    o <- order(areas, decreasing = TRUE)         # the smallest request is written last, so it wins
+    want[cells[o, , drop = FALSE]] <- areas[o]
   }
-  list(error = err, max = max(err), rms = sqrt(sq / tot), want = want)
+  list(error = err, max = max(err), rms = sqrt(mean(e^2)), want = want)
 }
 
 ## the smallest angle in each triangle, in degrees
