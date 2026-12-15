@@ -58,6 +58,13 @@ extern "C" SEXP _laridae_lari_tables_cpp(SEXP xp, SEXP domain) {
   END_CPP11
 }
 // laridae.cpp
+list lari_locate_cpp(SEXP xp, int domain, doubles qx, doubles qy);
+extern "C" SEXP _laridae_lari_locate_cpp(SEXP xp, SEXP domain, SEXP qx, SEXP qy) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(lari_locate_cpp(cpp11::as_cpp<cpp11::decay_t<SEXP>>(xp), cpp11::as_cpp<cpp11::decay_t<int>>(domain), cpp11::as_cpp<cpp11::decay_t<doubles>>(qx), cpp11::as_cpp<cpp11::decay_t<doubles>>(qy)));
+  END_CPP11
+}
+// laridae.cpp
 std::string lari_cgal_version_cpp();
 extern "C" SEXP _laridae_lari_cgal_version_cpp() {
   BEGIN_CPP11
@@ -101,6 +108,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_laridae_lari_cgal_version_cpp",    (DL_FUNC) &_laridae_lari_cgal_version_cpp,     0},
     {"_laridae_lari_counts_cpp",          (DL_FUNC) &_laridae_lari_counts_cpp,           1},
     {"_laridae_lari_input_segments_cpp",  (DL_FUNC) &_laridae_lari_input_segments_cpp,   1},
+    {"_laridae_lari_locate_cpp",          (DL_FUNC) &_laridae_lari_locate_cpp,           4},
     {"_laridae_lari_new_cpp",             (DL_FUNC) &_laridae_lari_new_cpp,              1},
     {"_laridae_lari_refine_cpp",          (DL_FUNC) &_laridae_lari_refine_cpp,          12},
     {"_laridae_lari_remove_points_cpp",   (DL_FUNC) &_laridae_lari_remove_points_cpp,    2},

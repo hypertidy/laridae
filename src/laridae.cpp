@@ -1035,6 +1035,77 @@ list lari_tables_cpp(SEXP xp, int domain) {
                          "edge_sources"_nm = es});
 }
 
+// Point location on the live triangulation: the row of the triangle table
+// (same order and filter as lari_tables(), so `triangle` indexes its rows) and
+// the barycentric weights of the face's three vertices in table order
+// (v0, v1, v2). NA for a point outside the meshed region. A point on an edge
+// or vertex goes to a neighbouring face that is meshed when the one CGAL
+// returns is not.
+[[cpp11::register]]
+list lari_locate_cpp(SEXP xp, int domain, doubles qx, doubles qy) {
+  Mesh* m = get_mesh(xp);
+  CDTP& cdt = m->cdt;
+  const R_xlen_t n = qx.size();
+  writable::integers tri(n);
+  writable::doubles b0(n), b1(n), b2(n);
+  for (R_xlen_t i = 0; i < n; ++i) { tri[i] = NA_INTEGER; b0[i] = b1[i] = b2[i] = NA_REAL; }
+  if (cdt.dimension() == 2) {
+    compute_depth(*m);
+    domain = effective_domain(*m, domain);
+    std::map<Face_handle, int> row;
+    int r = 0;
+    for (CDTP::Finite_faces_iterator f = cdt.finite_faces_begin(); f != cdt.finite_faces_end(); ++f) {
+      if (keep_face(f->info(), domain)) row[Face_handle(f)] = ++r;
+    }
+    auto lookup = [&](Face_handle f) -> int {
+      if (cdt.is_infinite(f)) return 0;
+      auto it = row.find(f);
+      return it == row.end() ? 0 : it->second;
+    };
+    Face_handle hint;
+    for (R_xlen_t i = 0; i < n; ++i) {
+      const double px = qx[i], py = qy[i];
+      if (!std::isfinite(px) || !std::isfinite(py)) continue;
+      CDTP::Locate_type lt;
+      int li;
+      Face_handle f = cdt.locate(Point(px, py), lt, li, hint);
+      if (lt == CDTP::OUTSIDE_AFFINE_HULL || lt == CDTP::OUTSIDE_CONVEX_HULL) continue;
+      hint = f;
+      Face_handle g = f;
+      int rr = lookup(f);
+      if (!rr && lt == CDTP::EDGE) {
+        Face_handle nb = f->neighbor(li);
+        rr = lookup(nb);
+        if (rr) g = nb;
+      }
+      if (!rr && lt == CDTP::VERTEX) {
+        CDTP::Face_circulator c = cdt.incident_faces(f->vertex(li)), done = c;
+        do {
+          Face_handle h(c);
+          const int q = lookup(h);
+          if (q) { rr = q; g = h; break; }
+        } while (++c != done);
+      }
+      if (!rr) continue;
+      const Point& a = g->vertex(0)->point();
+      const Point& b = g->vertex(1)->point();
+      const Point& c2 = g->vertex(2)->point();
+      const double det = (b.x() - a.x()) * (c2.y() - a.y()) - (c2.x() - a.x()) * (b.y() - a.y());
+      if (det == 0.0) continue;
+      double l1 = ((px - a.x()) * (c2.y() - a.y()) - (c2.x() - a.x()) * (py - a.y())) / det;
+      double l2 = ((b.x() - a.x()) * (py - a.y()) - (px - a.x()) * (b.y() - a.y())) / det;
+      double l0 = 1.0 - l1 - l2;
+      // rounding only: the point is in the face, so clamp and renormalise
+      if (l0 < 0) l0 = 0;
+      if (l1 < 0) l1 = 0;
+      if (l2 < 0) l2 = 0;
+      const double sum = l0 + l1 + l2;
+      tri[i] = rr; b0[i] = l0 / sum; b1[i] = l1 / sum; b2[i] = l2 / sum;
+    }
+  }
+  return writable::list({"triangle"_nm = tri, "b0"_nm = b0, "b1"_nm = b1, "b2"_nm = b2});
+}
+
 [[cpp11::register]]
 std::string lari_cgal_version_cpp() {
   return std::string(LARI_STR(CGAL_VERSION));
