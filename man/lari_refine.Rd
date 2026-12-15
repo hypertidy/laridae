@@ -28,7 +28,11 @@ keeps it finite.}
 \verb{function(x, y)} (called with scalars at each triangle centroid), or a
 grid as \code{list(x, y, z)} in \code{\link[graphics:image]{graphics::image()}} convention (x and y are
 cell centres, \code{z} is \code{length(x)} by \code{length(y)}; nearest cell, NA is
-unbounded). Combined with \code{max_area} by taking the smaller bound.}
+unbounded), or a numeric vector with one bound for each triangle of
+\code{lari_triangles(m, erase)} (NA is unbounded). A per-triangle bound applies
+to the triangles that replace that triangle as it is refined, so a
+measure made on the current mesh can ask for a smaller area exactly
+where it is needed. Combined with \code{max_area} by taking the smaller bound.}
 
 \item{max_steiner}{budget of new vertices for this call (\code{Inf} for none)}
 

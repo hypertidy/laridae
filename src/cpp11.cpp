@@ -79,10 +79,10 @@ extern "C" SEXP _laridae_lari_counts_cpp(SEXP xp) {
   END_CPP11
 }
 // laridae.cpp
-int lari_refine_cpp(SEXP xp, double min_angle, double max_area, double min_edge_length, SEXP size_fun, doubles grid_x, doubles grid_y, doubles grid_z, int domain, doubles seed_x, doubles seed_y, double max_steiner);
-extern "C" SEXP _laridae_lari_refine_cpp(SEXP xp, SEXP min_angle, SEXP max_area, SEXP min_edge_length, SEXP size_fun, SEXP grid_x, SEXP grid_y, SEXP grid_z, SEXP domain, SEXP seed_x, SEXP seed_y, SEXP max_steiner) {
+int lari_refine_cpp(SEXP xp, double min_angle, double max_area, double min_edge_length, SEXP size_fun, doubles grid_x, doubles grid_y, doubles grid_z, doubles tri_bound, int domain, doubles seed_x, doubles seed_y, double max_steiner);
+extern "C" SEXP _laridae_lari_refine_cpp(SEXP xp, SEXP min_angle, SEXP max_area, SEXP min_edge_length, SEXP size_fun, SEXP grid_x, SEXP grid_y, SEXP grid_z, SEXP tri_bound, SEXP domain, SEXP seed_x, SEXP seed_y, SEXP max_steiner) {
   BEGIN_CPP11
-    return cpp11::as_sexp(lari_refine_cpp(cpp11::as_cpp<cpp11::decay_t<SEXP>>(xp), cpp11::as_cpp<cpp11::decay_t<double>>(min_angle), cpp11::as_cpp<cpp11::decay_t<double>>(max_area), cpp11::as_cpp<cpp11::decay_t<double>>(min_edge_length), cpp11::as_cpp<cpp11::decay_t<SEXP>>(size_fun), cpp11::as_cpp<cpp11::decay_t<doubles>>(grid_x), cpp11::as_cpp<cpp11::decay_t<doubles>>(grid_y), cpp11::as_cpp<cpp11::decay_t<doubles>>(grid_z), cpp11::as_cpp<cpp11::decay_t<int>>(domain), cpp11::as_cpp<cpp11::decay_t<doubles>>(seed_x), cpp11::as_cpp<cpp11::decay_t<doubles>>(seed_y), cpp11::as_cpp<cpp11::decay_t<double>>(max_steiner)));
+    return cpp11::as_sexp(lari_refine_cpp(cpp11::as_cpp<cpp11::decay_t<SEXP>>(xp), cpp11::as_cpp<cpp11::decay_t<double>>(min_angle), cpp11::as_cpp<cpp11::decay_t<double>>(max_area), cpp11::as_cpp<cpp11::decay_t<double>>(min_edge_length), cpp11::as_cpp<cpp11::decay_t<SEXP>>(size_fun), cpp11::as_cpp<cpp11::decay_t<doubles>>(grid_x), cpp11::as_cpp<cpp11::decay_t<doubles>>(grid_y), cpp11::as_cpp<cpp11::decay_t<doubles>>(grid_z), cpp11::as_cpp<cpp11::decay_t<doubles>>(tri_bound), cpp11::as_cpp<cpp11::decay_t<int>>(domain), cpp11::as_cpp<cpp11::decay_t<doubles>>(seed_x), cpp11::as_cpp<cpp11::decay_t<doubles>>(seed_y), cpp11::as_cpp<cpp11::decay_t<double>>(max_steiner)));
   END_CPP11
 }
 // laridae.cpp
@@ -110,7 +110,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_laridae_lari_input_segments_cpp",  (DL_FUNC) &_laridae_lari_input_segments_cpp,   1},
     {"_laridae_lari_locate_cpp",          (DL_FUNC) &_laridae_lari_locate_cpp,           4},
     {"_laridae_lari_new_cpp",             (DL_FUNC) &_laridae_lari_new_cpp,              1},
-    {"_laridae_lari_refine_cpp",          (DL_FUNC) &_laridae_lari_refine_cpp,          12},
+    {"_laridae_lari_refine_cpp",          (DL_FUNC) &_laridae_lari_refine_cpp,          13},
     {"_laridae_lari_remove_points_cpp",   (DL_FUNC) &_laridae_lari_remove_points_cpp,    2},
     {"_laridae_lari_remove_segments_cpp", (DL_FUNC) &_laridae_lari_remove_segments_cpp,  4},
     {"_laridae_lari_step_cpp",            (DL_FUNC) &_laridae_lari_step_cpp,             2},
