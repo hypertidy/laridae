@@ -45,8 +45,12 @@ lari_refine(
   grid as `list(x, y, z)` in
   [`graphics::image()`](https://rdrr.io/r/graphics/image.html)
   convention (x and y are cell centres, `z` is `length(x)` by
-  `length(y)`; nearest cell, NA is unbounded). Combined with `max_area`
-  by taking the smaller bound.
+  `length(y)`; nearest cell, NA is unbounded), or a numeric vector with
+  one bound for each triangle of `lari_triangles(m, erase)` (NA is
+  unbounded). A per-triangle bound applies to the triangles that replace
+  that triangle as it is refined, so a measure made on the current mesh
+  can ask for a smaller area exactly where it is needed. Combined with
+  `max_area` by taking the smaller bound.
 
 - max_steiner:
 

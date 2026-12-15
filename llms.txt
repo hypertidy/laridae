@@ -205,6 +205,8 @@ Delaunay refinement, step-by-step refinement, and the edge-length floor.
   : Refine a mesh
 - [`lari_step()`](https://hypertidy.github.io/laridae/reference/lari_step.md)
   : Step the mesher
+- [`lari_refine_surface()`](https://hypertidy.github.io/laridae/reference/lari_refine_surface.md)
+  : Refine a mesh until it represents a surface within a tolerance
 - [`default_min_edge_length()`](https://hypertidy.github.io/laridae/reference/default_min_edge_length.md)
   : Default refinement edge-length floor
 
@@ -240,6 +242,13 @@ Flat arrays for WebGL and other graphics libraries.
 
 - [`lari_buffers()`](https://hypertidy.github.io/laridae/reference/lari_buffers.md)
   : Mesh buffers for graphics libraries
+
+## Data
+
+Example data used in the articles.
+
+- [`nc_gebco`](https://hypertidy.github.io/laridae/reference/nc_gebco.md)
+  : GEBCO elevation over North Carolina
 
 ## Text
 

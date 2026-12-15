@@ -95,7 +95,11 @@ keeps it finite.</p></dd>
 <code>function(x, y)</code> (called with scalars at each triangle centroid), or a
 grid as <code>list(x, y, z)</code> in <code><a href="https://rdrr.io/r/graphics/image.html" class="external-link">graphics::image()</a></code> convention (x and y are
 cell centres, <code>z</code> is <code>length(x)</code> by <code>length(y)</code>; nearest cell, NA is
-unbounded). Combined with <code>max_area</code> by taking the smaller bound.</p></dd>
+unbounded), or a numeric vector with one bound for each triangle of
+<code>lari_triangles(m, erase)</code> (NA is unbounded). A per-triangle bound applies
+to the triangles that replace that triangle as it is refined, so a
+measure made on the current mesh can ask for a smaller area exactly
+where it is needed. Combined with <code>max_area</code> by taking the smaller bound.</p></dd>
 
 
 <dt id="arg-max-steiner">max_steiner<a class="anchor" aria-label="anchor" href="#arg-max-steiner"></a></dt>

@@ -179,23 +179,13 @@ report(tm, "terrainmeshr, maxError = 2")
 #> 1         34.69515
 ```
 
-A mesh is drawn in one
-[`polygon()`](https://rdrr.io/r/graphics/polygon.html) call: the three
-vertex indices of every triangle are laid out as a matrix, with a row of
-`NA` after them, and used to index the vertex coordinates.
-[`polygon()`](https://rdrr.io/r/graphics/polygon.html) breaks at an
-`NA`, so the triangles come out as separate shapes and `col` is one
-colour per triangle.
-
-``` r
-
-plot_mesh <- function(m, col = NA, border = "black", lwd = 0.5, add = FALSE, ...) {
-  V <- m$vertices; T <- m$triangles
-  if (!add) plot(range(V$x), range(V$y), type = "n", asp = 1, axes = FALSE, xlab = "", ylab = "", ...)
-  i <- rbind(T$v0, T$v1, T$v2, NA)
-  polygon(V$x[i], V$y[i], col = col, border = border, lwd = lwd)
-}
-```
+Meshes are drawn with
+[`ximage::xmesh()`](https://rdrr.io/pkg/ximage/man/xmesh.html), which
+lays the three vertex indices of every triangle out as a matrix with a
+row of `NA` after them and draws them all in one
+[`polygon()`](https://rdrr.io/r/graphics/polygon.html) call, so a mesh
+of thousands of triangles is one fast call. It takes laridae’s tables,
+and the same two tables built from terrainmeshr’s output, as they are.
 
 ## Closing the loop with laridae
 
@@ -268,9 +258,9 @@ Those are the triangles that shading, normals and interpolation prefer.
 
 ``` r
 
-op <- par(mfrow = c(1, 2), mar = c(0.5, 0.5, 2, 0.5))
-plot_mesh(tm, main = sprintf("terrainmeshr: %d triangles", nrow(tm$triangles)))
-plot_mesh(rect$mesh, main = sprintf("laridae: %d triangles", nrow(rect$mesh$triangles)))
+op <- par(mfrow = c(1, 2), mar = c(0.5, 0.5, 2, 0.5), lwd = 0.5)
+ximage::xmesh(tm, main = sprintf("terrainmeshr: %d triangles", nrow(tm$triangles)), asp = 1, axes = FALSE)
+ximage::xmesh(rect$mesh, main = sprintf("laridae: %d triangles", nrow(rect$mesh$triangles)), asp = 1, axes = FALSE)
 ```
 
 ![](terrain-lod_files/figure-html/meshes-1.png)
@@ -325,10 +315,10 @@ shaped$history
 
 ``` r
 
-V <- shaped$mesh$vertices; T <- shaped$mesh$triangles
-z <- dem(V$x, V$y)
-zt <- (z[T$v0] + z[T$v1] + z[T$v2]) / 3                  # elevation of each triangle, for its colour
-plot_mesh(shaped$mesh, col = hcl.colors(64, "Terrain 2")[cut(zt, 64, labels = FALSE)], border = NA)
+V <- shaped$mesh$vertices
+## filled by the elevation at the vertices (averaged over each triangle), no outlines
+ximage::xmesh(shaped$mesh, value = dem(V$x, V$y), col = hcl.colors(64, "Terrain 2"), border = NA,
+              asp = 1, axes = FALSE)
 lines(c(ox, ox[1]), c(oy, oy[1]), lwd = 1.5)
 lines(tx, ty, lwd = 1.5)
 ```
@@ -357,7 +347,7 @@ tri_poly <- sf::st_union(sf::st_sfc(lapply(which(keep), function(t) {
   k <- c(T$v0[t], T$v1[t], T$v2[t], T$v0[t]); sf::st_polygon(list(cbind(V$x[k], V$y[k])))
 })))
 mismatch <- 100 * as.numeric(sf::st_area(sf::st_sym_difference(tri_poly, outline))) / as.numeric(sf::st_area(outline))
-plot_mesh(tm_clipped)
+ximage::xmesh(tm_clipped, asp = 1, axes = FALSE)
 lines(c(ox, ox[1]), c(oy, oy[1]), col = "firebrick", lwd = 2)
 lines(tx, ty, col = "royalblue", lwd = 2)
 legend("topright", c("the outline", "the track"), col = c("firebrick", "royalblue"), lwd = 2, bty = "n")

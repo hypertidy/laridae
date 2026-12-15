@@ -3,6 +3,24 @@
 ## laridae (development version)
 
 - New
+  [`lari_refine_surface()`](https://hypertidy.github.io/laridae/reference/lari_refine_surface.md)
+  refines a mesh until it represents a surface (a vectorised function or
+  a regular grid, with `NA` nodata) within a vertical tolerance,
+  measuring the error at sample points with
+  [`lari_locate()`](https://hypertidy.github.io/laridae/reference/lari_locate.md)
+  and asking for smaller triangles where it is over with per-triangle
+  `size`. It stops at the tolerance, at a `max_triangles` budget, after
+  `max_iter` passes, or when the error stops falling, and returns the
+  history of the passes.
+
+- `lari_refine(size = )` also takes a numeric vector with one bound for
+  each triangle of `lari_triangles(m, erase)` (`NA` is unbounded). The
+  bound applies to the triangles that replace that triangle as it is
+  refined, so a measure made on the current mesh (an error against a
+  surface, say) can ask for a smaller area exactly where it is needed,
+  without a sizing grid.
+
+- New
   [`lari_locate()`](https://hypertidy.github.io/laridae/reference/lari_locate.md)
   finds the triangle that holds each point, with the barycentric weights
   of its corners, by CGAL’s point location on the live mesh (no tables

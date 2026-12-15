@@ -2,8 +2,8 @@
 
 A graphics card draws a triangle by taking the values at its three
 corners and blending them across the inside. Everything it knows about
-the surface is in the vertices. So if you want to show a smoothly
-varying field over a polygon, the picture can only be as good as the
+the surface is in the vertices. So if you want to show a varying surface
+over a polygon, elevation say, the picture can only be as good as the
 vertices you give it, and that is a statement about the *mesh*, not
 about the data or the shader.
 
@@ -11,18 +11,22 @@ The usual way to get triangles from a polygon for drawing is ear
 clipping, as in [earcut](https://github.com/mapbox/earcut), which is
 what browsers do and what R’s `decido` package wraps. It is fast,
 forgiving, and it only ever uses the vertices of the polygon outline.
-This article draws the same field three ways, to see what that costs:
+This article draws the same surface three ways, to see what that costs:
 with earcut’s triangles, with a constrained Delaunay triangulation of
 the same vertices (laridae without refinement), and with a refined mesh.
 (The first article, [From laridae to the
 GPU](https://hypertidy.github.io/laridae/articles/laridae-to-gpu.md),
-shows how the arrays get to deck.gl; the live version of these three
-meshes is there.)
+shows how the arrays get to deck.gl, with a live demo of these three
+meshes.)
 
-## The field and the meshes
+## The surface and the meshes
 
-North Carolina’s counties again, with a smooth made-up field over the
-state: a few waves and a bump.
+North Carolina’s counties again, and the elevation over them: `nc_gebco`
+is a subset of the GEBCO 2026 grid at about 1 km, in the same projected
+coordinates as the counties (see
+[`?nc_gebco`](https://hypertidy.github.io/laridae/reference/nc_gebco.md)).
+The state runs from sea level on the coastal plain to almost 1,900 m in
+the Blue Ridge, with the detail in the west.
 
 ``` r
 
@@ -38,11 +42,16 @@ rings_df <- function(x) {
   do.call(rbind, out)
 }
 d <- rings_df(nc)
-
 ctr <- c(mean(range(d$x)), mean(range(d$y)))
-field <- function(x, y) {
-  u <- (x - ctr[1]) / 3e5; v <- (y - ctr[2]) / 1.5e5
-  sin(3 * u) * cos(4 * v) + 0.5 * exp(-((u - .4)^2 + (v + .3)^2) * 8)
+
+## elevation at any point, bilinear between the grid's cell centres
+g <- nc_gebco
+elevation <- function(x, y) {
+  fx <- pmin(pmax((x - g$x[1]) / diff(g$x[1:2]), 0), length(g$x) - 1 - 1e-9)
+  fy <- pmin(pmax((y - g$y[1]) / diff(g$y[1:2]), 0), length(g$y) - 1 - 1e-9)
+  i <- floor(fx) + 1; j <- floor(fy) + 1; u <- fx - (i - 1); v <- fy - (j - 1)
+  g$z[cbind(i, j)] * (1 - u) * (1 - v) + g$z[cbind(i + 1, j)] * u * (1 - v) +
+    g$z[cbind(i, j + 1)] * (1 - u) * v + g$z[cbind(i + 1, j + 1)] * u * v
 }
 ```
 
@@ -89,16 +98,10 @@ across).
 
 ``` r
 
-plot_edges <- function(m, main) {
-  V <- m$vertices; T <- m$triangles
-  plot(range(V$x), range(V$y), type = "n", asp = 1, axes = FALSE, xlab = "", ylab = "", main = main)
-  i <- rbind(T$v0, T$v1, T$v2, T$v0, NA)
-  lines(V$x[i], V$y[i], lwd = 0.3)
-}
-op <- par(mfrow = c(1, 3), mar = c(0, 0, 1.5, 0))
-plot_edges(meshes$earcut, "earcut")
-plot_edges(meshes$cdt, "Delaunay, no refinement")
-plot_edges(meshes$refined, "refined")
+op <- par(mfrow = c(1, 3), mar = c(0, 0, 1.5, 0), lwd = 0.4)
+ximage::xmesh(meshes$earcut, main = "earcut", asp = 1, axes = FALSE)
+ximage::xmesh(meshes$cdt, main = "Delaunay, no refinement", asp = 1, axes = FALSE)
+ximage::xmesh(meshes$refined, main = "refined", asp = 1, axes = FALSE)
 ```
 
 ![](refine-for-drawing_files/figure-html/edges-1.png)
@@ -110,46 +113,42 @@ par(op)
 
 ## What a GPU draws
 
-To see what the blending does, here is a small software version of it.
-For every pixel,
-[`cdtr::cdt_locate()`](https://hypertidy.github.io/cdtr/reference/cdt_locate.html)
-finds the triangle that contains it and, with `barycentric = TRUE`, the
-weights of the triangle’s three corners (laridae’s tables go in as two
-matrices). Blending the corner values with those weights is the same
-linear interpolation a graphics card performs, minus the speed.
+To see what the blending does,
+[`ximage::xmesh()`](https://rdrr.io/pkg/ximage/man/xmesh.html) with
+`method = "raster"` works it out for every pixel of the plot: it finds
+the triangle that holds the pixel (with
+[`cdtr::cdt_locate()`](https://hypertidy.github.io/cdtr/reference/cdt_locate.html))
+and blends the triangle’s three corner values with the barycentric
+weights of the pixel. That is the same linear interpolation a graphics
+card performs, minus the speed. laridae’s tables go in as they are, and
+so do earcut’s, because both are vertices and triangles. The first panel
+is the grid itself, inside the state, and all four share one colour
+scale.
 
 ``` r
 
-raster_mesh <- function(m, value, xr, yr, nx = 360) {
-  ny <- round(nx * diff(yr) / diff(xr))
-  gx <- seq(xr[1], xr[2], length.out = nx); gy <- seq(yr[1], yr[2], length.out = ny)
-  px <- rep(gx, times = ny); py <- rep(gy, each = nx)
-  Tm <- cbind(m$triangles$v0, m$triangles$v1, m$triangles$v2)
-  loc <- cdtr::cdt_locate(cbind(m$vertices$x, m$vertices$y), Tm, px, py, barycentric = TRUE)
-  hit <- !is.na(loc$triangle)
-  z <- rep(NA_real_, nx * ny)
-  z[hit] <- rowSums(as.matrix(loc[hit, c("b1", "b2", "b3")]) * matrix(value[Tm[loc$triangle[hit], ]], ncol = 3))
-  list(x = gx, y = gy, z = matrix(z, nx, ny))
-}
-
-xr <- range(d$x); yr <- range(d$y)
-shown <- lapply(meshes, function(m) raster_mesh(m, field(m$vertices$x, m$vertices$y), xr, yr))
-## the truth, on the same pixels (using the refined mesh to say where the state is)
-truth <- shown$refined
-truth$z[!is.na(truth$z)] <- field(rep(truth$x, times = length(truth$y)), rep(truth$y, each = length(truth$x)))[!is.na(truth$z)]
-```
-
-``` r
-
-pal <- hcl.colors(64, "viridis")
-brks <- seq(-1.6, 1.6, length.out = 65)
+pal <- hcl.colors(64, "Terrain 2")
+zlim <- c(0, 1900)
+## the grid inside the state: a node is inside when it is in a triangle of the Delaunay mesh
+nodes <- expand.grid(x = g$x, y = g$y)
+nodes$z <- as.vector(g$z)
+inside <- !is.na(cdtr::cdt_locate(cbind(meshes$cdt$vertices$x, meshes$cdt$vertices$y),
+                                  as.matrix(meshes$cdt$triangles[c("v0", "v1", "v2")]),
+                                  nodes$x, nodes$y))
+zin <- g$z
+zin[!inside] <- NA
+cell <- c(diff(g$x[1:2]), diff(g$y[1:2]))
 op <- par(mfrow = c(2, 2), mar = c(0, 0, 1.5, 0))
-for (nm in c("truth", "earcut", "cdt", "refined")) {
-  s <- if (nm == "truth") truth else shown[[nm]]
-  image(s$x, s$y, s$z, col = pal, breaks = brks, asp = 1, axes = FALSE, xlab = "", ylab = "",
-        main = c(truth = "the field itself", earcut = "earcut", cdt = "Delaunay, no refinement",
-                 refined = "refined")[[nm]])
+ximage::ximage(t(zin)[ncol(zin):1, ], extent = c(range(g$x) + c(-1, 1) * cell[1] / 2,
+                                                 range(g$y) + c(-1, 1) * cell[2] / 2),
+               zlim = zlim, col = pal, asp = 1, axes = FALSE, main = "GEBCO, 1 km")
+panel <- function(m, main) {
+  ximage::xmesh(m, value = elevation(m$vertices$x, m$vertices$y), method = "raster",
+                zlim = zlim, col = pal, asp = 1, axes = FALSE, main = main)
 }
+panel(meshes$earcut, "earcut")
+panel(meshes$cdt, "Delaunay, no refinement")
+panel(meshes$refined, "refined")
 ```
 
 ![](refine-for-drawing_files/figure-html/fields-1.png)
@@ -159,82 +158,78 @@ for (nm in c("truth", "earcut", "cdt", "refined")) {
 par(op)
 ```
 
-On this scale the differences are subtle, and the numbers below carry
-the argument. Look at the highs and lows, and at the creases: with
-earcut the bump in the middle is cut by straight seams between boundary
-points, and the lows are blunted. The Delaunay triangulation of the same
-points is better, because its triangles are the best-shaped ones
-available, but it still has nothing to say about the interior. The
-refined mesh has points where the field needs them and is hard to tell
-from the field itself.
+All three meshes lose the mountains. Their triangles are tens of
+kilometres across in the west, where the ridges and valleys are a few
+kilometres apart, so each triangle blends a few vertices on the county
+boundaries and the relief between them is gone. The meshes differ in how
+they lose it: earcut’s long triangles reaching between distant boundary
+points show as straight streaks, and the refined mesh is smoother and
+shows the broad shape of the mountains, but none of them resolves the
+ridges.
 
 ## In numbers
 
-Because the field is known, the error of each picture can be measured.
-For every triangle, blend the corner values at seven points inside it
-and compare with the true field there; average over the area (weighting
-each triangle by its area), and report the worst point as well. The
-minimum angle of a triangle says how sliver-like it is.
+The grid is the truth, so the error of a mesh can be measured at every
+grid node inside it: blend the corner values of the triangle that holds
+the node and compare with the grid’s value there. The largest error and
+the root mean square error over the nodes say how well the mesh stands
+in for the grid, the largest per triangle says where it fails, and the
+smallest angle of a triangle (from
+[`lari_quality()`](https://hypertidy.github.io/laridae/reference/lari_quality.md))
+says how sliver-like it is.
 
 ``` r
 
-## the error of the linear interpolation of the field, from seven points inside each triangle
-sample_w <- rbind(c(1, 1, 1) / 3, c(.6, .2, .2), c(.2, .6, .2), c(.2, .2, .6),
-                  c(.45, .45, .1), c(.1, .45, .45), c(.45, .1, .45))
-tri_error <- function(m) {
-  V <- m$vertices; T <- m$triangles
-  px <- cbind(V$x[T$v0], V$x[T$v1], V$x[T$v2]); py <- cbind(V$y[T$v0], V$y[T$v1], V$y[T$v2])
-  f <- cbind(field(V$x[T$v0], V$y[T$v0]), field(V$x[T$v1], V$y[T$v1]), field(V$x[T$v2], V$y[T$v2]))
-  e <- sapply(seq_len(nrow(sample_w)), function(k) {
-    abs(f %*% sample_w[k, ] - field(px %*% sample_w[k, ], py %*% sample_w[k, ]))
-  })
-  list(max = apply(e, 1, max), mean = rowMeans(e),
-       area = lari_quality(m)$area, cx = rowMeans(px), cy = rowMeans(py))
+node_error <- function(m) {
+  V <- m$vertices
+  Tm <- as.matrix(m$triangles[c("v0", "v1", "v2")])
+  loc <- cdtr::cdt_locate(cbind(V$x, V$y), Tm, nodes$x, nodes$y, barycentric = TRUE)
+  hit <- !is.na(loc$triangle)
+  tri <- loc$triangle[hit]
+  zv <- elevation(V$x, V$y)
+  e <- abs(rowSums(as.matrix(loc[hit, c("b1", "b2", "b3")]) * matrix(zv[Tm[tri, ]], ncol = 3)) -
+             nodes$z[hit])
+  worst <- numeric(nrow(Tm))
+  w <- tapply(e, tri, max)
+  worst[as.integer(names(w))] <- as.numeric(w)
+  list(triangle = worst, max = max(e), rms = sqrt(mean(e^2)))
 }
 
 tri_stats <- function(m) {
-  e <- tri_error(m)
+  e <- node_error(m)
   q <- lari_quality(m)
-  ok <- e$area > 0
-  c(triangles = nrow(m$triangles), `% min angle < 10` = 100 * mean(q$min_angle[ok] < 10),
-    `mean error` = sum(e$mean[ok] * e$area[ok]) / sum(e$area[ok]), `max error` = max(e$max[ok]))
+  c(triangles = nrow(m$triangles), `% min angle < 10` = 100 * mean(q$min_angle < 10, na.rm = TRUE),
+    `rms error (m)` = e$rms, `max error (m)` = e$max)
 }
 signif(t(sapply(meshes, tri_stats)), 3)
-#>         triangles % min angle < 10 mean error max error
-#> earcut       2160           36.600    0.02650    0.2800
-#> cdt          2200           14.600    0.01850    0.1400
-#> refined      6620            0.378    0.00325    0.0472
+#>         triangles % min angle < 10 rms error (m) max error (m)
+#> earcut       2160           36.600          97.1           837
+#> cdt          2200           14.600          84.4           717
+#> refined      6620            0.378          46.0           581
 ```
 
-The field runs from about -1 to 1.3. Going from earcut to the unrefined
-Delaunay mesh cuts the share of sliver triangles by more than half and
-the error by about a third, on the same vertices. Refinement then
-removes nearly all the slivers and cuts the error by a further factor of
-five or so, and it does that with about three times the triangles. That
-is the real price: more triangles to store, upload and draw, which for a
-mesh this size is nothing, and for a mesh with millions of vertices is
-something to budget for.
+Going from earcut to the unrefined Delaunay mesh, on the same vertices,
+cuts the share of slivers to about a third. Uniform refinement then
+removes nearly all of them and halves the root mean square error, with
+three times the triangles. But the largest error is still hundreds of
+metres: refining evenly to a 20 km triangle size cannot resolve relief a
+few kilometres across.
 
 ## Letting the error choose the triangles
 
-The refined mesh above spends its triangles evenly, and most of them are
-not there for the field at all. The state’s outline has a vertex every
-few kilometres, and a 25 degree bound on every angle makes the mesh
-follow that spacing into the interior, whatever the field does. The
-field is smooth, so most of those triangles are far more than it needs.
-
-The error is local and can be measured, so the sizing can follow it.
-This is the loop from the [terrain
-article](https://hypertidy.github.io/laridae/articles/terrain-lod.md)
-with a function instead of a height grid as the surface: measure the
-error of every triangle (`tri_error()` above), turn the ones over a
-tolerance into a smaller triangle area, and refine again. A sizing field
-is a function of position, so the request is written onto a grid of
-cells, and
-[`lari_locate()`](https://hypertidy.github.io/laridae/reference/lari_locate.md)
-finds the triangle that each cell centre is in, so each cell takes the
-request of its triangle. Triangles smaller than a cell are asked for at
-the cell holding their centroid.
+A finer uniform mesh would get there, but it spends its triangles
+everywhere, and most of the state is the coastal plain, where a few
+large triangles are enough. The error is local and can be measured, so
+the sizing can follow it.
+[`lari_refine_surface()`](https://hypertidy.github.io/laridae/reference/lari_refine_surface.md)
+does exactly that: it measures the error of the mesh at every grid node,
+asks for a smaller area for each triangle whose error is over a
+tolerance (with
+[`lari_refine()`](https://hypertidy.github.io/laridae/reference/lari_refine.md)’s
+per-triangle `size`, so the triangles that replace a triangle keep its
+request), and refines again until the tolerance is met. The grid is
+`nc_gebco` as it is, and its edge-length floor is laridae’s default,
+which follows the smallest area asked for.
 
 ``` r
 
@@ -243,115 +238,107 @@ ring_handle <- function(d) {
   same <- c(FALSE, d$ring[-1] == d$ring[-nrow(d)])
   lari_new(d$x, d$y, s0 = which(same) - 1L, s1 = which(same))
 }
-
-cell <- 3000
-cx <- seq(min(d$x) + cell / 2, max(d$x), by = cell)
-cy <- seq(min(d$y) + cell / 2, max(d$y), by = cell)
-cells <- expand.grid(x = cx, y = cy)
-
-refine_to_field <- function(m, tol, min_angle = NULL, max_iter = 20, margin = 0.8) {
-  for (it in seq_len(max_iter)) {
-    tb <- lari_tables(m)
-    e <- tri_error(tb)
-    bad <- e$max > tol
-    if (!any(bad) || (it > 1 && nrow(tb$triangles) == n_before)) break
-    n_before <- nrow(tb$triangles)
-    ## the area each bad triangle should shrink to, in each cell its triangle holds
-    want <- ifelse(bad, e$area * pmax(0.1, pmin(0.7, margin * tol / e$max)), NA_real_)
-    grid <- matrix(want[lari_locate(m, cells$x, cells$y)$triangle], length(cx), length(cy))
-    ci <- cbind(pmin(length(cx), pmax(1, round((e$cx[bad] - cx[1]) / cell) + 1)),
-                pmin(length(cy), pmax(1, round((e$cy[bad] - cy[1]) / cell) + 1)))
-    grid[ci] <- pmin(grid[ci], want[bad], na.rm = TRUE)
-    lari_refine(m, size = list(x = cx, y = cy, z = grid), min_angle = min_angle,
-                min_edge_length = 500)
-  }
-  lari_tables(m)
-}
+m <- ring_handle(d)
+lari_refine_surface(m, nc_gebco, tol = 100)
+#>   iteration triangles max_error rms_error    seconds
+#> 1         1      2205 717.48495  84.36250 0.04931068
+#> 2         2      4816 643.69469  37.47898 0.07652998
+#> 3         3      7690 300.60699  26.42787 0.09552884
+#> 4         4      9440 225.20064  23.06200 0.11203957
+#> 5         5     10172 154.49411  21.86833 0.10913301
+#> 6         6     10324 132.97721  21.70503 0.11407924
+#> 7         7     10347 129.45464  21.69515 0.10981512
+#> 8         8     10353  99.99723  21.67646 0.07787228
 ```
 
-To see what that buys, here are meshes made two ways: uniformly, over a
-range of area bounds (with the 25 degree angle bound), and by the error,
-over a range of tolerances, with no angle bound, a 15 degree bound and a
-25 degree bound.
+Each row is a pass: the error falls as the triangles go where it is, and
+the largest error reaches the tolerance in a handful of passes.
+
+Meshes made two ways: uniformly, over a range of area bounds (with the
+25 degree angle bound), and by the error, at tolerances of 100, 50 and
+25 m, with no angle bound and with a 20 degree bound.
 
 ``` r
 
-uniform <- do.call(rbind, lapply(c(4e8, 2e8, 1e8, 5e7, 2.5e7), function(a) {
+uniform <- do.call(rbind, lapply(c(4e8, 1e8, 2.5e7, 6e6), function(a) {
   m <- ring_handle(d); lari_refine(m, max_area = a, min_angle = 25)
   data.frame(method = "uniform", angle = 25, tol = NA, t(tri_stats(lari_tables(m))), check.names = FALSE)
 }))
-adaptive <- do.call(rbind, lapply(list(NULL, 15, 25), function(ang) {
-  do.call(rbind, lapply(c(0.1, 0.05, 0.02), function(tol) {
+adaptive <- do.call(rbind, lapply(list(NULL, 20), function(ang) {
+  do.call(rbind, lapply(c(100, 50, 25), function(tol) {
     m <- ring_handle(d)
-    tb <- refine_to_field(m, tol, min_angle = ang)
+    lari_refine_surface(m, nc_gebco, tol = tol, min_angle = ang)
+    tb <- lari_tables(m)
     data.frame(method = "by error", angle = if (is.null(ang)) 0 else ang, tol = tol,
                t(tri_stats(tb)), check.names = FALSE)
   }))
 }))
 trade <- rbind(uniform, adaptive)
-trade$`max error` <- signif(trade$`max error`, 3)
-trade$`mean error` <- signif(trade$`mean error`, 3)
-trade$`% min angle < 10` <- round(trade$`% min angle < 10`, 1)
+trade[4:7] <- lapply(trade[4:7], signif, 3)
 trade
-#>      method angle  tol triangles % min angle < 10 mean error max error
-#> 1   uniform    25   NA      6617              0.4    0.00325   0.04720
-#> 2   uniform    25   NA      6672              0.4    0.00295   0.03520
-#> 3   uniform    25   NA      6786              0.4    0.00247   0.02520
-#> 4   uniform    25   NA      7544              0.3    0.00181   0.01450
-#> 5   uniform    25   NA     10141              0.1    0.00110   0.00931
-#> 6  by error     0 0.10      2635             11.8    0.01530   0.09940
-#> 7  by error     0 0.05      2786             10.2    0.01090   0.04990
-#> 8  by error     0 0.02      3735              5.0    0.00470   0.01980
-#> 9  by error    15 0.10      4058              0.1    0.00649   0.05630
-#> 10 by error    15 0.05      4172              0.1    0.00555   0.04040
-#> 11 by error    15 0.02      4813              0.1    0.00354   0.01980
-#> 12 by error    25 0.10      7390              0.1    0.00304   0.04720
-#> 13 by error    25 0.05      7453              0.1    0.00273   0.03720
-#> 14 by error    25 0.02      7833              0.1    0.00225   0.01790
+#>      method angle tol triangles % min angle < 10 rms error (m) max error (m)
+#> 1   uniform    25  NA      6620          0.37800         46.00           581
+#> 2   uniform    25  NA      6790          0.36800         44.20           581
+#> 3   uniform    25  NA     10100          0.13800         38.60           544
+#> 4   uniform    25  NA     33600          0.01490         23.30           303
+#> 5  by error     0 100     10400          2.18000         21.70           100
+#> 6  by error     0  50     25300          0.83900         14.20            50
+#> 7  by error     0  25     60400          0.29600          8.90            25
+#> 8  by error    20 100     12600          0.03960         19.80           100
+#> 9  by error    20  50     27700          0.01080         13.30            50
+#> 10 by error    20  25     63900          0.00783          8.51            25
 ```
 
 ``` r
 
-col <- c(`0` = "firebrick", `15` = "darkorange", `25` = "royalblue")
-plot(trade$triangles, trade$`max error`, log = "xy", type = "n",
-     ylim = range(trade$`max error`) * c(1, 4),       # room for the legend above the points
-     xlab = "triangles", ylab = "largest error")
+col <- c(`0` = "firebrick", `20` = "royalblue")
+plot(trade$triangles, trade$`max error (m)`, log = "xy", type = "n",
+     ylim = range(trade$`max error (m)`) * c(1, 3),   # room for the legend above the points
+     xlab = "triangles", ylab = "largest error (m)")
 u <- trade$method == "uniform"
-lines(trade$triangles[u], trade$`max error`[u], type = "b", pch = 16)
+lines(trade$triangles[u], trade$`max error (m)`[u], type = "b", pch = 16)
 for (ang in unique(adaptive$angle)) {
   k <- trade$method == "by error" & trade$angle == ang
-  lines(trade$triangles[k], trade$`max error`[k], type = "b", pch = 17, col = col[as.character(ang)])
+  lines(trade$triangles[k], trade$`max error (m)`[k], type = "b", pch = 17, col = col[as.character(ang)])
 }
-legend("topright", c("uniform (25 degrees)", "by error, no angle bound", "by error, 15 degrees",
-                     "by error, 25 degrees"), pch = c(16, 17, 17, 17),
-       col = c("black", col), lty = 1, bty = "n")
+legend("topright", c("uniform (25 degrees)", "by error, no angle bound", "by error, 20 degrees"),
+       pch = c(16, 17, 17), col = c("black", col), lty = 1, bty = "n")
 ```
 
 ![](refine-for-drawing_files/figure-html/tradeoff-plot-1.png)
 
-The error-driven meshes with no angle bound are the cheapest for a given
-error, by a wide margin: about 2,800 triangles for a largest error of
-0.05 against 6,600 for the uniform mesh, and about 3,700 for 0.02
-against 6,800 to 7,600. Their cost is shape: with no bound on the
-angles, between 5 and 12 per cent of the triangles are slivers (the
-`% min angle < 10` column). With a 15 degree bound the same errors take
-about half as many triangles again, and with 25 degrees the angle bound,
-not the field, sets the count: the tolerance hardly matters, and the
-mesh is no cheaper than the uniform one. Which end is right depends on
-what the mesh is for: a picture of a field and an error budget want the
-first, a mesh that will be computed on wants the bound.
+The error-driven meshes meet their tolerance exactly, and the uniform
+meshes never get close: the finest uniform mesh here, 33,600 triangles,
+still misses by 303 m somewhere, with a root mean square error of 23 m.
+The error-driven mesh at a 100 m tolerance does better on both counts
+with 10,400 triangles: about a third of the triangles for a third of the
+largest error, and a slightly smaller root mean square. The triangles go
+where the relief is, in the west, and the coastal plain stays coarse.
 
-The two meshes at a largest error of about 0.05, side by side. The mesh
-made by error has under half the triangles, and its long, thin ones show
-where the field needs nothing finer.
+An angle bound is cheap here. A 20 degree bound costs about a fifth more
+triangles at a 100 m tolerance and less at tighter ones (a tenth at 50
+m, 6 per cent at 25 m), and it takes the share of slivers from a few per
+cent to almost none. Terrain has detail at small scales nearly
+everywhere the error is large, so the triangles the angle bound adds are
+mostly ones the error would have asked for anyway. A smooth field is
+different, and there an angle bound can cost more than the field does;
+it depends on the surface.
+
+The mesh at a 100 m tolerance with the 20 degree bound, and what a
+graphics card draws from its vertices:
 
 ``` r
 
 m <- ring_handle(d)
-by_error <- refine_to_field(m, 0.05)
+invisible(lari_refine_surface(m, nc_gebco, tol = 100, min_angle = 20))
+by_error <- lari_tables(m)
 op <- par(mfrow = c(1, 2), mar = c(0, 0, 1.5, 0))
-plot_edges(meshes$refined, sprintf("uniform, 25 degrees (%d)", nrow(meshes$refined$triangles)))
-plot_edges(by_error, sprintf("by error, no angle bound (%d)", nrow(by_error$triangles)))
+par(lwd = 0.3)
+ximage::xmesh(by_error, main = sprintf("by error, 100 m, 20 degrees (%d)", nrow(by_error$triangles)),
+              asp = 1, axes = FALSE)
+par(lwd = 1)
+ximage::xmesh(by_error, value = elevation(by_error$vertices$x, by_error$vertices$y), method = "raster",
+              zlim = zlim, col = pal, asp = 1, axes = FALSE, main = "drawn from its vertices")
 ```
 
 ![](refine-for-drawing_files/figure-html/adaptive-mesh-1.png)
@@ -366,12 +353,12 @@ par(op)
 Spending the triangles evenly is not the only option.
 [`lari_refine()`](https://hypertidy.github.io/laridae/reference/lari_refine.md)
 takes a `size` argument, the largest area allowed at a position, as a
-function or a grid, so a mesh can be dense where a field changes quickly
-or where the viewer will look, and coarse elsewhere. Terrain meshers
-that work from error bounds on a height grid (such as Martini, which
-deck.gl’s `TerrainLayer` uses) do this for a surface they can sample
-everywhere; with laridae you say where the triangles go, and the polygon
-outline is always honoured exactly.
+function or a grid, so a mesh can be dense where a surface changes
+quickly or where the viewer will look, and coarse elsewhere. Terrain
+meshers that work from error bounds on a height grid (such as Martini,
+which deck.gl’s `TerrainLayer` uses) do this for a surface they can
+sample everywhere; with laridae you say where the triangles go, and the
+polygon outline is always honoured exactly.
 
 ``` r
 
@@ -380,7 +367,7 @@ p0 <- c(ctr[1] + 1.2e5, ctr[2] - 3e4)
 sz <- function(x, y) 1e7 + 1.5e-3 * ((x - p0[1])^2 + (y - p0[2])^2)
 r <- lari_glyphs(d, merge = TRUE, erase = "outer", min_angle = 25, size = sz)
 op <- par(mar = c(0, 0, 1.5, 0))
-plot_edges(r, sprintf("a sizing field: fine around one point (%d triangles)", nrow(r$triangles)))
+ximage::xmesh(r, main = sprintf("a sizing field: fine around one point (%d triangles)", nrow(r$triangles)), asp = 1, axes = FALSE)
 points(p0[1], p0[2], col = "red", pch = 3, cex = 1.5)
 ```
 
