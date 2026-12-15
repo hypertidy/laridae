@@ -45,8 +45,10 @@ Suggests:
     rmarkdown,
     sf,
     systemfonts (>= 1.2.0),
+    terrainmeshr,
     testthat (>= 3.0.0),
-    textshaping
+    textshaping,
+    ximage
 Config/testthat/edition: 3
 VignetteBuilder: knitr
 Roxygen: list(markdown = TRUE)

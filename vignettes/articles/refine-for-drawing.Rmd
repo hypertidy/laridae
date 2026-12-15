@@ -4,7 +4,7 @@ title: "Why refine for drawing"
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 8, fig.height = 5, dpi = 96)
-has_pkgs <- requireNamespace("sf", quietly = TRUE) && requireNamespace("decido", quietly = TRUE)
+has_pkgs <- all(vapply(c("sf", "decido", "cdtr"), requireNamespace, NA, quietly = TRUE))
 knitr::opts_chunk$set(eval = has_pkgs)
 ```
 
@@ -102,34 +102,24 @@ par(op)
 
 ## What a GPU draws
 
-To see what the blending does, here is a small software version of it: for
-every pixel, find the triangle that contains it and blend the corner values
-with barycentric weights. That is the same linear interpolation a graphics card
-performs, minus the speed.
+To see what the blending does, here is a small software version of it. For
+every pixel, `cdtr::cdt_locate()` finds the triangle that contains it and,
+with `barycentric = TRUE`, the weights of the triangle's three corners
+(laridae's tables go in as two matrices). Blending the corner values with
+those weights is the same linear interpolation a graphics card performs,
+minus the speed.
 
 ```{r raster}
 raster_mesh <- function(m, value, xr, yr, nx = 360) {
-  V <- m$vertices; T <- m$triangles
   ny <- round(nx * diff(yr) / diff(xr))
   gx <- seq(xr[1], xr[2], length.out = nx); gy <- seq(yr[1], yr[2], length.out = ny)
-  z <- matrix(NA_real_, nx, ny)
-  for (t in seq_len(nrow(T))) {
-    a <- T$v0[t]; b <- T$v1[t]; c <- T$v2[t]
-    x0 <- V$x[a]; y0 <- V$y[a]; x1 <- V$x[b]; y1 <- V$y[b]; x2 <- V$x[c]; y2 <- V$y[c]
-    i <- which(gx >= min(x0, x1, x2) & gx <= max(x0, x1, x2))
-    j <- which(gy >= min(y0, y1, y2) & gy <= max(y0, y1, y2))
-    if (!length(i) || !length(j)) next
-    g <- expand.grid(i = i, j = j)
-    px <- gx[g$i]; py <- gy[g$j]
-    den <- (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
-    if (den == 0) next
-    l0 <- ((y1 - y2) * (px - x2) + (x2 - x1) * (py - y2)) / den
-    l1 <- ((y2 - y0) * (px - x2) + (x0 - x2) * (py - y2)) / den
-    l2 <- 1 - l0 - l1
-    inside <- l0 >= -1e-9 & l1 >= -1e-9 & l2 >= -1e-9
-    z[cbind(g$i[inside], g$j[inside])] <- l0[inside] * value[a] + l1[inside] * value[b] + l2[inside] * value[c]
-  }
-  list(x = gx, y = gy, z = z)
+  px <- rep(gx, times = ny); py <- rep(gy, each = nx)
+  Tm <- cbind(m$triangles$v0, m$triangles$v1, m$triangles$v2)
+  loc <- cdtr::cdt_locate(cbind(m$vertices$x, m$vertices$y), Tm, px, py, barycentric = TRUE)
+  hit <- !is.na(loc$triangle)
+  z <- rep(NA_real_, nx * ny)
+  z[hit] <- rowSums(as.matrix(loc[hit, c("b1", "b2", "b3")]) * matrix(value[Tm[loc$triangle[hit], ]], ncol = 3))
+  list(x = gx, y = gy, z = matrix(z, nx, ny))
 }
 
 xr <- range(d$x); yr <- range(d$y)
