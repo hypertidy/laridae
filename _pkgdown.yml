@@ -53,3 +53,4 @@ articles:
   contents:
   - articles/laridae-to-gpu
   - articles/refine-for-drawing
+  - articles/terrain-lod

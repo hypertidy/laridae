@@ -21,8 +21,8 @@
 
 # laridae 0.1.1
 
-* Thanks to CRAN, fixed a crash in refinement seen under valgrind on CRAN (test "a sharp
-  corner on the hull does not cascade"). Valgrind ignores the FPU rounding
+* Fixed a crash in refinement that CRAN's valgrind checks found (test "a sharp
+  corner on the hull does not cascade"), thanks to the CRAN team. Valgrind ignores the FPU rounding
   mode that CGAL's filtered exact predicates rely on, so those predicates
   were not exact there, the triangulation became invalid and the mesher read
   through an unset face handle. laridae now builds CGAL with
