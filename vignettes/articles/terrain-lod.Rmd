@@ -5,7 +5,8 @@ title: "Terrain, and sizing fields as level of detail"
 ```{r setup, include = FALSE}
 library(laridae)
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 8, fig.height = 5, dpi = 96)
-has_pkgs <- all(vapply(c("ximage", "terrainmeshr", "cdtr", "sf"), requireNamespace, NA, quietly = TRUE))
+has_pkgs <- all(vapply(c("ximage", "terrainmeshr", "cdtr", "sf"), requireNamespace, NA, quietly = TRUE)) &&
+  utils::packageVersion("ximage") >= "0.2.0"     # xmesh()
 knitr::opts_chunk$set(eval = has_pkgs)
 ```
 
