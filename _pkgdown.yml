@@ -34,6 +34,10 @@ reference:
   desc: Flat arrays for WebGL and other graphics libraries.
   contents:
   - lari_buffers
+- title: Data
+  desc: Example data used in the articles.
+  contents:
+  - nc_gebco
 - title: Text
   desc: Glyph outlines from installed fonts, meshed as polygons with holes.
   contents:

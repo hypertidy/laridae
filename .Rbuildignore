@@ -17,3 +17,4 @@
 ^vignettes/articles$
 ^CRAN-SUBMISSION$
 ^pkgdown$
+^data-raw$
