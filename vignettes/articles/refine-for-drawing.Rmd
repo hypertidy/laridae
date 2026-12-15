@@ -4,7 +4,8 @@ title: "Why refine for drawing"
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 8, fig.height = 5, dpi = 96)
-has_pkgs <- all(vapply(c("sf", "decido", "cdtr", "ximage"), requireNamespace, NA, quietly = TRUE))
+has_pkgs <- all(vapply(c("sf", "decido", "cdtr", "ximage"), requireNamespace, NA, quietly = TRUE)) &&
+  utils::packageVersion("ximage") >= "0.2.0"     # xmesh()
 knitr::opts_chunk$set(eval = has_pkgs)
 ```
 
@@ -192,13 +193,12 @@ across.
 A finer uniform mesh would get there, but it spends its triangles everywhere,
 and most of the state is the coastal plain, where a few large triangles are
 enough. The error is local and can be measured, so the sizing can follow it.
-This is the loop from the [terrain article](terrain-lod.html): measure the error
-of every triangle, ask for a smaller area for the ones over a tolerance, and
-refine again. `lari_refine()` takes `size` as one bound per triangle of the
-current mesh (`NA` for none), and the triangles that replace a triangle keep
-its bound, so the request goes straight from the measure to the refinement.
-The edge-length floor is left to laridae, which lowers it to suit the smallest
-area asked for.
+`lari_refine_surface()` does exactly that: it measures the error of the mesh
+at every grid node, asks for a smaller area for each triangle whose error is
+over a tolerance (with `lari_refine()`'s per-triangle `size`, so the triangles
+that replace a triangle keep its request), and refines again until the
+tolerance is met. The grid is `nc_gebco` as it is, and its edge-length floor
+is laridae's default, which follows the smallest area asked for.
 
 ```{r adaptive}
 ## a mesh handle for the counties; rings are closed by repeating the first vertex
@@ -206,22 +206,12 @@ ring_handle <- function(d) {
   same <- c(FALSE, d$ring[-1] == d$ring[-nrow(d)])
   lari_new(d$x, d$y, s0 = which(same) - 1L, s1 = which(same))
 }
-
-refine_to_tolerance <- function(m, tol, min_angle = NULL, max_iter = 15, margin = 0.8) {
-  for (it in seq_len(max_iter)) {
-    tb <- lari_tables(m)
-    e <- node_error(tb)
-    bad <- e$triangle > tol
-    if (!any(bad) || (it > 1 && nrow(tb$triangles) == n_before)) break
-    n_before <- nrow(tb$triangles)
-    ## shrink each bad triangle's area by how far over the tolerance it is
-    area <- lari_quality(tb)$area
-    want <- ifelse(bad, area * pmax(0.1, pmin(0.7, margin * tol / e$triangle)), NA_real_)
-    lari_refine(m, size = want, min_angle = min_angle)
-  }
-  lari_tables(m)
-}
+m <- ring_handle(d)
+lari_refine_surface(m, nc_gebco, tol = 100)
 ```
+
+Each row is a pass: the error falls as the triangles go where it is, and the
+largest error reaches the tolerance in a handful of passes.
 
 Meshes made two ways: uniformly, over a range of area bounds (with the 25
 degree angle bound), and by the error, at tolerances of 100, 50 and 25 m,
@@ -234,7 +224,9 @@ uniform <- do.call(rbind, lapply(c(4e8, 1e8, 2.5e7, 6e6), function(a) {
 }))
 adaptive <- do.call(rbind, lapply(list(NULL, 20), function(ang) {
   do.call(rbind, lapply(c(100, 50, 25), function(tol) {
-    tb <- refine_to_tolerance(ring_handle(d), tol, min_angle = ang)
+    m <- ring_handle(d)
+    lari_refine_surface(m, nc_gebco, tol = tol, min_angle = ang)
+    tb <- lari_tables(m)
     data.frame(method = "by error", angle = if (is.null(ang)) 0 else ang, tol = tol,
                t(tri_stats(tb)), check.names = FALSE)
   }))
@@ -279,7 +271,9 @@ The mesh at a 100 m tolerance with the 20 degree bound, and what a graphics
 card draws from its vertices:
 
 ```{r adaptive-mesh, fig.height = 3.4}
-by_error <- refine_to_tolerance(ring_handle(d), 100, min_angle = 20)
+m <- ring_handle(d)
+invisible(lari_refine_surface(m, nc_gebco, tol = 100, min_angle = 20))
+by_error <- lari_tables(m)
 op <- par(mfrow = c(1, 2), mar = c(0, 0, 1.5, 0))
 par(lwd = 0.3)
 ximage::xmesh(by_error, main = sprintf("by error, 100 m, 20 degrees (%d)", nrow(by_error$triangles)),
