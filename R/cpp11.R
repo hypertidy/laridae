@@ -28,6 +28,10 @@ lari_tables_cpp <- function(xp, domain) {
   .Call(`_laridae_lari_tables_cpp`, xp, domain)
 }
 
+lari_locate_cpp <- function(xp, domain, qx, qy) {
+  .Call(`_laridae_lari_locate_cpp`, xp, domain, qx, qy)
+}
+
 lari_cgal_version_cpp <- function() {
   .Call(`_laridae_lari_cgal_version_cpp`)
 }

@@ -1,5 +1,13 @@
 # laridae (development version)
 
+* New `lari_locate()` finds the triangle that holds each point, with the
+  barycentric weights of its corners, by CGAL's point location on the live
+  mesh (no tables are rebuilt). `triangle` is a row of the matching
+  `lari_triangles()`, and the weights interpolate any per-vertex value.
+
+* New `lari_quality()` returns per-triangle area, smallest and largest angle
+  and shortest and longest edge, on request, for a mesh or for tables.
+
 * New `lari_buffers()` flattens a mesh into the arrays graphics libraries
   take: interleaved `positions`, 0-based triangle `indices`, per-vertex
   `values`, and the `center` that was subtracted (single-precision friendly).

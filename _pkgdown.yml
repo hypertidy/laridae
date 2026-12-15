@@ -24,6 +24,8 @@ reference:
   contents:
   - lari_tables
   - lari_counts
+  - lari_locate
+  - lari_quality
 - title: One-shot
   desc: Build and optionally refine in a single call.
   contents:
