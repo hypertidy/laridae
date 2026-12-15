@@ -40,8 +40,8 @@ lari_counts_cpp <- function(xp) {
   .Call(`_laridae_lari_counts_cpp`, xp)
 }
 
-lari_refine_cpp <- function(xp, min_angle, max_area, min_edge_length, size_fun, grid_x, grid_y, grid_z, domain, seed_x, seed_y, max_steiner) {
-  .Call(`_laridae_lari_refine_cpp`, xp, min_angle, max_area, min_edge_length, size_fun, grid_x, grid_y, grid_z, domain, seed_x, seed_y, max_steiner)
+lari_refine_cpp <- function(xp, min_angle, max_area, min_edge_length, size_fun, grid_x, grid_y, grid_z, tri_bound, domain, seed_x, seed_y, max_steiner) {
+  .Call(`_laridae_lari_refine_cpp`, xp, min_angle, max_area, min_edge_length, size_fun, grid_x, grid_y, grid_z, tri_bound, domain, seed_x, seed_y, max_steiner)
 }
 
 lari_step_cpp <- function(xp, n) {

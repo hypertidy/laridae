@@ -203,7 +203,11 @@ lari_remove_segments <- function(m, s0 = NULL, s1 = NULL, id = NULL) {
 #'   `function(x, y)` (called with scalars at each triangle centroid), or a
 #'   grid as `list(x, y, z)` in [graphics::image()] convention (x and y are
 #'   cell centres, `z` is `length(x)` by `length(y)`; nearest cell, NA is
-#'   unbounded). Combined with `max_area` by taking the smaller bound.
+#'   unbounded), or a numeric vector with one bound for each triangle of
+#'   `lari_triangles(m, erase)` (NA is unbounded). A per-triangle bound applies
+#'   to the triangles that replace that triangle as it is refined, so a
+#'   measure made on the current mesh can ask for a smaller area exactly
+#'   where it is needed. Combined with `max_area` by taking the smaller bound.
 #' @param max_steiner budget of new vertices for this call (`Inf` for none)
 #' @param min_edge_length the edge-length floor; NULL chooses
 #'   [default_min_edge_length()] from the current segments and the area bound,
@@ -242,8 +246,12 @@ lari_refine <- function(m, min_angle = NULL, max_area = NULL, size = NULL,
   }
   fun <- NULL
   gx <- gy <- gz <- double(0)
+  tri_bound <- double(0)
   if (is.function(size)) {
     fun <- size
+  } else if (is.numeric(size) && !is.list(size)) {
+    tri_bound <- as.double(size)
+    if (!length(tri_bound)) stop("'size' is a numeric vector of length 0")
   } else if (!is.null(size)) {
     if (!all(c("x", "y", "z") %in% names(size))) stop("size must be a function(x, y) or a list(x, y, z)")
     gx <- as.double(size$x); gy <- as.double(size$y); gz <- as.double(size$z)
@@ -259,7 +267,7 @@ lari_refine <- function(m, min_angle = NULL, max_area = NULL, size = NULL,
   lari_refine_cpp(m,
                   if (is.null(min_angle)) -1 else as.double(min_angle),
                   if (is.null(max_area)) -1 else as.double(max_area),
-                  as.double(min_edge_length), fun, gx, gy, gz,
+                  as.double(min_edge_length), fun, gx, gy, gz, tri_bound,
                   erase_code(erase), sx, sy, as.double(max_steiner))
   invisible(unrefined_frame(m, min_edge_length))
 }
@@ -271,7 +279,7 @@ lari_refine <- function(m, min_angle = NULL, max_area = NULL, size = NULL,
 size_min_area <- function(size, x, y) {
   if (is.null(size)) return(NULL)
   if (!is.function(size)) {
-    z <- as.double(size$z)
+    z <- as.double(if (is.list(size)) size$z else size)
     z <- z[is.finite(z) & z > 0]
     return(if (length(z)) min(z) else NULL)
   }

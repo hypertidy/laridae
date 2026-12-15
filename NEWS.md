@@ -1,5 +1,11 @@
 # laridae (development version)
 
+* `lari_refine(size = )` also takes a numeric vector with one bound for each
+  triangle of `lari_triangles(m, erase)` (`NA` is unbounded). The bound applies
+  to the triangles that replace that triangle as it is refined, so a measure
+  made on the current mesh (an error against a surface, say) can ask for a
+  smaller area exactly where it is needed, without a sizing grid.
+
 * New `lari_locate()` finds the triangle that holds each point, with the
   barycentric weights of its corners, by CGAL's point location on the live
   mesh (no tables are rebuilt). `triangle` is a row of the matching

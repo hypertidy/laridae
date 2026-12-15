@@ -8,6 +8,7 @@
 // no GMP is needed.
 
 #include <algorithm>
+#include <array>
 #include <CGAL/Exact_predicates_inexact_constructions_kernel.h>
 #include <CGAL/Constrained_Delaunay_triangulation_2.h>
 #include <CGAL/Constrained_triangulation_plus_2.h>
@@ -83,8 +84,28 @@ struct Sizing {
   // R callback, function(x, y) returning a local max area
   bool has_fun = false;
   cpp11::sexp fun;
+  // per-triangle bounds on the mesh as it was when refinement was asked for: a copy of
+  // the triangulation and a bound for each of its triangles, keyed by the sorted ids of
+  // the triangle's vertices. A point takes the bound of the old triangle that holds it,
+  // so the triangles that replace a triangle inherit its bound.
+  std::shared_ptr<CDT> snap;
+  std::map<std::array<int, 3>, double> by_tri;
+  mutable CDT::Face_handle hint;
 
-  bool active() const { return max_area > 0 || !gz.empty() || has_fun; }
+  bool active() const { return max_area > 0 || !gz.empty() || has_fun || (bool)snap; }
+
+  double tri_at(double x, double y) const {
+    if (!snap || snap->dimension() < 2) return NA_REAL;
+    CDT::Locate_type lt;
+    int li;
+    CDT::Face_handle f = snap->locate(Point(x, y), lt, li, hint);
+    if (lt == CDT::OUTSIDE_AFFINE_HULL || lt == CDT::OUTSIDE_CONVEX_HULL || snap->is_infinite(f)) return NA_REAL;
+    hint = f;
+    std::array<int, 3> key = {f->vertex(0)->info(), f->vertex(1)->info(), f->vertex(2)->info()};
+    std::sort(key.begin(), key.end());
+    auto it = by_tri.find(key);
+    return it == by_tri.end() ? NA_REAL : it->second;
+  }
 
   double grid_at(double x, double y) const {
     const std::size_t nx = gx.size(), ny = gy.size();
@@ -102,6 +123,10 @@ struct Sizing {
     double out = max_area > 0 ? max_area : std::numeric_limits<double>::infinity();
     if (!gz.empty()) {
       const double g = grid_at(x, y);
+      if (!ISNAN(g) && g > 0 && g < out) out = g;
+    }
+    if (snap) {
+      const double g = tri_at(x, y);
       if (!ISNAN(g) && g > 0 && g < out) out = g;
     }
     if (has_fun) {
@@ -1134,7 +1159,7 @@ list lari_counts_cpp(SEXP xp) {
 
 [[cpp11::register]]
 int lari_refine_cpp(SEXP xp, double min_angle, double max_area, double min_edge_length,
-                    SEXP size_fun, doubles grid_x, doubles grid_y, doubles grid_z,
+                    SEXP size_fun, doubles grid_x, doubles grid_y, doubles grid_z, doubles tri_bound,
                     int domain, doubles seed_x, doubles seed_y, double max_steiner) {
   Mesh* m = get_mesh(xp);
   m->invalidate();
@@ -1165,6 +1190,23 @@ int lari_refine_cpp(SEXP xp, double min_angle, double max_area, double min_edge_
     sz->gz.assign(grid_z.begin(), grid_z.end());
   }
   if (size_fun != R_NilValue) { sz->has_fun = true; sz->fun = size_fun; }
+  if (tri_bound.size() > 0) {
+    // one bound per triangle of the table lari_tables() would give for this domain
+    compute_depth(*m);
+    const int dom = effective_domain(*m, domain);
+    std::vector<std::array<int, 3> > keys;
+    for (CDTP::Finite_faces_iterator f = m->cdt.finite_faces_begin(); f != m->cdt.finite_faces_end(); ++f) {
+      if (!keep_face(f->info(), dom)) continue;
+      std::array<int, 3> key = {f->vertex(0)->info(), f->vertex(1)->info(), f->vertex(2)->info()};
+      std::sort(key.begin(), key.end());
+      keys.push_back(key);
+    }
+    if ((R_xlen_t)keys.size() != tri_bound.size()) {
+      cpp11::stop("'size' has %d values but the mesh has %d triangles", (int)tri_bound.size(), (int)keys.size());
+    }
+    sz->snap = std::make_shared<CDT>(static_cast<const CDT&>(m->cdt));
+    for (std::size_t i = 0; i < keys.size(); ++i) sz->by_tri[keys[i]] = tri_bound[i];
+  }
   c.sizing = sz;
 
   const long budget = std::isfinite(max_steiner) ? (long)max_steiner : -1;
