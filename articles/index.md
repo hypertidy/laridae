@@ -16,3 +16,5 @@
   GPU](https://hypertidy.github.io/laridae/articles/laridae-to-gpu.md):
 - [Why refine for
   drawing](https://hypertidy.github.io/laridae/articles/refine-for-drawing.md):
+- [Terrain, and sizing fields as level of
+  detail](https://hypertidy.github.io/laridae/articles/terrain-lod.md):
