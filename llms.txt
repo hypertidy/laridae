@@ -222,6 +222,10 @@ one-row provenance report.
   : Mesh tables
 - [`lari_counts()`](https://hypertidy.github.io/laridae/reference/lari_counts.md)
   : Mesh counts
+- [`lari_locate()`](https://hypertidy.github.io/laridae/reference/lari_locate.md)
+  : Locate points in a mesh
+- [`lari_quality()`](https://hypertidy.github.io/laridae/reference/lari_quality.md)
+  : Triangle quality
 
 ## One-shot
 
